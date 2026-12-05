@@ -23,6 +23,6 @@
     <p class="muted xs">¿Olvidaste tu contraseña? Pídele al admin que te genere una temporal.</p>
   </form>
 </section>
-<footer class="team-bar"><strong>SON DE PUCP</strong><span class="emojis">⚾😑💃🏻🦉🐥🌈🌕🐧👀🍄🍗</span></footer>
+<footer class="team-bar"><strong>SON DE PUCP</strong><span class="emojis"><c:out value="${empty applicationScope.emojis.INICIO ? '🎹🍪⚾🐸🦭✊' : applicationScope.emojis.INICIO}"/></span></footer>
 </body>
 </html>

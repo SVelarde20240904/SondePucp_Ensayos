@@ -244,6 +244,14 @@ public class ArranqueDao extends BaseDao {
                 migrarRrpp(c);
                 hecho.add("módulo RRPP (roles, externos del jueves, visitas formales, directorio) y encuestas");
             }
+            // Pie de Inicio y del login: los emojis de los admins (una sola vez; después se editan en Roles y permisos)
+            if (!existeFila(c, "SELECT 1 FROM config WHERE clave='migracion.emojis_inicio'")) {
+                try (Statement st = c.createStatement()) {
+                    st.executeUpdate("INSERT INTO config (clave, valor) VALUES ('emojis.INICIO','🎹🍪⚾🐸🦭✊') ON DUPLICATE KEY UPDATE valor=VALUES(valor)");
+                    st.executeUpdate("INSERT INTO config (clave, valor) VALUES ('migracion.emojis_inicio','1')");
+                }
+                hecho.add("emojis de los admins en el pie de Inicio y del login");
+            }
             // Externos: el Form cierra al enviar a la DAES, a más tardar el lunes (antes había cierre y envío separados)
             if (existeFila(c, "SELECT 1 FROM config WHERE clave='rrpp.ext.dia_envio'")) {
                 try (Statement st = c.createStatement()) {
