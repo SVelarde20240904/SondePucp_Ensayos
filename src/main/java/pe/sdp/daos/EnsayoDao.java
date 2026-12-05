@@ -16,7 +16,7 @@ public class EnsayoDao extends BaseDao {
         " (SELECT COUNT(*) FROM asistencia a WHERE a.id_ensayo=e.id_ensayo AND a.estado_real='FJ') AS faltas_j, " +
         " (SELECT COUNT(*) FROM asistencia a WHERE a.id_ensayo=e.id_ensayo AND (a.confirmacion='SI' OR a.estado_real IS NOT NULL)) AS esperados, " +
         " (SELECT COUNT(DISTINCT h.id_miembro) FROM historial_evaluacion h WHERE h.id_ensayo=e.id_ensayo) AS autoevaluaron, " +
-        " (SELECT GROUP_CONCAT(DISTINCT ef.nivel ORDER BY FIELD(ef.nivel,'AZUL','VERDE','AMARILLO','ROJO')) FROM ensayo_figura ef WHERE ef.id_ensayo=e.id_ensayo) AS niveles, " +
+        " (SELECT GROUP_CONCAT(DISTINCT ef.nivel ORDER BY FIELD(ef.nivel,'TODOS','AZUL','VERDE','AMARILLO','ROJO')) FROM ensayo_figura ef WHERE ef.id_ensayo=e.id_ensayo) AS niveles, " +
         " (SELECT GROUP_CONCAT(m.nombre ORDER BY m.nombre SEPARATOR ', ') FROM ensayo_dictante d JOIN miembro m ON m.id_miembro=d.id_miembro WHERE d.id_ensayo=e.id_ensayo) AS dictan " +
         "FROM ensayo e JOIN v_ensayo_resumen r ON r.id_ensayo = e.id_ensayo LEFT JOIN miembro na ON na.id_miembro = e.notas_autor ";
 
@@ -374,7 +374,7 @@ public class EnsayoDao extends BaseDao {
         String sql = "SELECT ef.id_figura, f.nombre, ef.nivel, COALESCE((SELECT GROUP_CONCAT(DISTINCT x.nombre ORDER BY x.nombre SEPARATOR ' + ') FROM ensayo_dicto d " +
                      "JOIN miembro x ON x.id_miembro=d.id_miembro WHERE d.id_ensayo=ef.id_ensayo AND (d.nivel=ef.nivel OR d.nivel='TODOS')), m.nombre) AS dicto " +
                      "FROM ensayo_figura ef JOIN figura f ON f.id_figura=ef.id_figura " +
-                     "LEFT JOIN miembro m ON m.id_miembro=ef.dicto WHERE ef.id_ensayo=? ORDER BY FIELD(ef.nivel,'AZUL','VERDE','AMARILLO','ROJO'), f.nombre";
+                     "LEFT JOIN miembro m ON m.id_miembro=ef.dicto WHERE ef.id_ensayo=? ORDER BY FIELD(ef.nivel,'TODOS','AZUL','VERDE','AMARILLO','ROJO'), f.nombre";
         try (Connection c = getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setInt(1, idEnsayo);
             List<FiguraSugerida> l = new ArrayList<>();
@@ -390,19 +390,19 @@ public class EnsayoDao extends BaseDao {
     }
 
     /**
-     * Reemplaza las figuras enseñadas (guarda el color que tenía cada figura en ese momento), si se trabajó por niveles
-     * y quién enseñó cada nivel (nivel o TODOS -> ids).
+     * Reemplaza las figuras enseñadas: grupo (AZUL..ROJO, o TODOS = la parte en que estuvieron todos juntos) -> figuras.
+     * En cada grupo se puede enseñar cualquier figura de la matriz (no solo las de su color), y una figura puede
+     * aparecer en varios grupos. También guarda si se trabajó por niveles y quién enseñó cada grupo.
      */
-    public void guardarFigurasEnsenadas(int idEnsayo, List<Integer> figuras, boolean porNiveles, Map<String, List<Integer>> dicto) throws SQLException {
+    public void guardarFigurasEnsenadas(int idEnsayo, Map<String, List<Integer>> figuras, boolean porNiveles, Map<String, List<Integer>> dicto) throws SQLException {
         try (Connection c = getConnection()) {
             c.setAutoCommit(false);
             try {
                 try (PreparedStatement ps = c.prepareStatement("DELETE FROM ensayo_figura WHERE id_ensayo=?")) { ps.setInt(1, idEnsayo); ps.executeUpdate(); }
                 try (PreparedStatement ps = c.prepareStatement(
-                        "INSERT INTO ensayo_figura (id_ensayo, id_figura, nivel, dicto) SELECT ?, id_figura, color, ? FROM v_color_figura WHERE id_figura=?")) {
-                    for (Integer f : figuras) {
-                        ps.setInt(1, idEnsayo); ps.setNull(2, Types.INTEGER); ps.setInt(3, f); ps.addBatch();
-                    }
+                        "INSERT IGNORE INTO ensayo_figura (id_ensayo, id_figura, nivel) SELECT ?, id_figura, ? FROM figura WHERE id_figura=? AND activa=1")) {
+                    for (Map.Entry<String, List<Integer>> g : figuras.entrySet())
+                        for (Integer f : g.getValue()) { ps.setInt(1, idEnsayo); ps.setString(2, g.getKey()); ps.setInt(3, f); ps.addBatch(); }
                     ps.executeBatch();
                 }
                 try (PreparedStatement ps = c.prepareStatement("UPDATE ensayo SET por_niveles=? WHERE id_ensayo=?")) { ps.setBoolean(1, porNiveles); ps.setInt(2, idEnsayo); ps.executeUpdate(); }
@@ -460,18 +460,20 @@ public class EnsayoDao extends BaseDao {
      */
     public List<FiguraSugerida> figurasParaAutoevaluar(int idEnsayo, int idMiembro) throws SQLException {
         String sql = "SELECT ef.id_figura, f.nombre, ef.nivel, " +
-                     " (ef.nivel = n.nivel OR EXISTS (SELECT 1 FROM ensayo_nivel_extra x WHERE x.id_ensayo=ef.id_ensayo AND x.id_miembro=a.id_miembro AND x.nivel=ef.nivel)) AS mio, " +
+                     " (ef.nivel = 'TODOS' OR ef.nivel = n.nivel OR EXISTS (SELECT 1 FROM ensayo_nivel_extra x WHERE x.id_ensayo=ef.id_ensayo AND x.id_miembro=a.id_miembro AND x.nivel=ef.nivel)) AS mio, " +
                      " e.por_niveles, n.nivel AS su_nivel FROM ensayo_figura ef JOIN ensayo e ON e.id_ensayo=ef.id_ensayo " +
                      "JOIN figura f ON f.id_figura=ef.id_figura AND f.activa=1 " +
                      "JOIN asistencia a ON a.id_ensayo=ef.id_ensayo AND a.id_miembro=? AND a.estado_real IN ('AP','AN','TJ','TI') " +
                      "LEFT JOIN v_nivel_miembro n ON n.id_miembro=a.id_miembro WHERE ef.id_ensayo=? " +
-                     "ORDER BY mio DESC, FIELD(ef.nivel,'AZUL','VERDE','AMARILLO','ROJO'), f.nombre";
+                     "ORDER BY mio DESC, FIELD(ef.nivel,'TODOS','AZUL','VERDE','AMARILLO','ROJO'), f.nombre";
         try (Connection c = getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setInt(1, idMiembro); ps.setInt(2, idEnsayo);
             List<FiguraSugerida> todas = new ArrayList<>(), mias = new ArrayList<>();
             boolean porNiveles = true, sinNivel = false;
+            Set<Integer> vistas = new HashSet<>();      // una figura enseñada en varios grupos sale una sola vez (primero la suya)
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
+                    if (!vistas.add(rs.getInt(1))) continue;
                     FiguraSugerida f = new FiguraSugerida();
                     f.setIdFigura(rs.getInt(1)); f.setFigura(rs.getString(2)); f.setNivel(rs.getString(3));
                     todas.add(f);

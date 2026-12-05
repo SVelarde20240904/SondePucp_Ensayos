@@ -32,6 +32,9 @@ import java.util.*;
 @WebServlet(urlPatterns = {"/ensayos", "/ensayos/*"})
 public class EnsayosServlet extends BaseServlet {
 
+    /** Grupos en que se enseñan figuras en un ensayo: la parte todos juntos y cada nivel. */
+    private static final List<String> GRUPOS = List.of("TODOS", "AZUL", "VERDE", "AMARILLO", "ROJO");
+
     private final EnsayoDao dao = new EnsayoDao();
     private final MiembroDao miembros = new MiembroDao();
     private final FiguraDao figuras = new FiguraDao();
@@ -109,10 +112,17 @@ public class EnsayosServlet extends BaseServlet {
                     Ensayo e = ensayoPedido(req);
                     if (e == null) { Sesion.error(req, "Primero crea un ensayo."); ir(req, resp, "/ensayos/nuevo"); return; }
                     cargarCronograma(req, e);
-                    Set<Integer> marcadas = new HashSet<>();
-                    for (FiguraSugerida f : dao.figurasEnsenadas(e.getIdEnsayo())) marcadas.add(f.getIdFigura());
+                    // marcadas por grupo (TODOS, AZUL..ROJO); en cada grupo se ven sus figuras de color + las de otros colores que se marcaron ahí
+                    Map<String, Set<Integer>> marcadas = new LinkedHashMap<>();
+                    for (String g : GRUPOS) marcadas.put(g, new HashSet<>());
+                    for (FiguraSugerida f : dao.figurasEnsenadas(e.getIdEnsayo()))
+                        marcadas.computeIfAbsent(f.getNivel() == null ? "TODOS" : f.getNivel(), k -> new HashSet<>()).add(f.getIdFigura());
                     req.setAttribute("marcadas", marcadas);
-                    req.setAttribute("porNivel", figuras.activasPorNivel());
+                    Map<String, List<pe.sdp.beans.Figura>> porNivel = figuras.activasPorNivel();
+                    req.setAttribute("porNivel", porNivel);
+                    Map<Integer, pe.sdp.beans.Figura> todasFig = new LinkedHashMap<>();
+                    for (List<pe.sdp.beans.Figura> l : porNivel.values()) for (pe.sdp.beans.Figura f : l) todasFig.put(f.getIdFigura(), f);
+                    req.setAttribute("todasFig", todasFig);
                     req.setAttribute("equipo", miembros.equipoEnsayos());
                     Map<String, Set<Integer>> dicto = dao.dicto(e.getIdEnsayo());
                     // ensayo nuevo: quien registra queda como profe de los niveles abiertos
@@ -291,17 +301,23 @@ public class EnsayosServlet extends BaseServlet {
                 case "/figuras" -> {
                     if (!Sesion.requiere(req, resp, "REGISTRAR_FIGURAS_ENSENADAS")) return;
                     int id = entero(req, "idEnsayo");
-                    List<Integer> figs = new ArrayList<>();
-                    if (req.getParameterValues("figura") != null) for (String f : req.getParameterValues("figura")) { Integer x = Formato.entero(f); if (x != null) figs.add(x); }
                     boolean porNiveles = !"0".equals(req.getParameter("porNiveles"));
+                    // figuras por grupo: fig_TODOS (parte todos juntos) y fig_AZUL..fig_ROJO (cada nivel, de cualquier color)
+                    Map<String, List<Integer>> figs = new LinkedHashMap<>();
+                    Set<Integer> distintas = new HashSet<>();
+                    for (String g : porNiveles ? GRUPOS : List.of("TODOS")) {
+                        String[] vs = req.getParameterValues("fig_" + g);
+                        if (vs == null) continue;
+                        for (String v : vs) { Integer x = Formato.entero(v); if (x != null) { figs.computeIfAbsent(g, k -> new ArrayList<>()).add(x); distintas.add(x); } }
+                    }
                     Map<String, List<Integer>> dicto = new LinkedHashMap<>();
-                    for (String n : porNiveles ? List.of("AZUL", "VERDE", "AMARILLO", "ROJO") : List.of("TODOS")) {
+                    for (String n : porNiveles ? GRUPOS : List.of("TODOS")) {
                         String[] vs = req.getParameterValues("dicto_" + n);
                         if (vs == null) continue;
                         for (String v : vs) { Integer x = Formato.entero(v); if (x != null) dicto.computeIfAbsent(n, k -> new ArrayList<>()).add(x); }
                     }
                     dao.guardarFigurasEnsenadas(id, figs, porNiveles, dicto);
-                    Sesion.ok(req, figs.size() + " figuras registradas" + (porNiveles ? "" : " (todos juntos, sin niveles)") + ". Los asistentes ya pueden hacer su autoevaluación del ensayo.");
+                    Sesion.ok(req, distintas.size() + (distintas.size() == 1 ? " figura registrada" : " figuras registradas") + (porNiveles ? "" : " (todos juntos, sin niveles)") + ". Los asistentes ya pueden hacer su autoevaluación del ensayo.");
                     ir(req, resp, "/ensayos/detalle?id=" + id);
                 }
                 default -> resp.sendError(404);

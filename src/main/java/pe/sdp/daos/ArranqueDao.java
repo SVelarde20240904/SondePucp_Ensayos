@@ -244,6 +244,26 @@ public class ArranqueDao extends BaseDao {
                 migrarRrpp(c);
                 hecho.add("módulo RRPP (roles, externos del jueves, visitas formales, directorio) y encuestas");
             }
+            // Figuras enseñadas: ensayo_figura.nivel pasa a ser el GRUPO donde se enseñó (o TODOS = parte todos juntos),
+            // y en cada grupo se puede enseñar cualquier figura (la misma figura puede estar en varios grupos)
+            if (!existeFila(c, "SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='ensayo_figura' " +
+                               "AND COLUMN_NAME='nivel' AND COLUMN_TYPE LIKE '%TODOS%'")) {
+                try (Statement st = c.createStatement()) {
+                    st.executeUpdate("ALTER TABLE ensayo_figura MODIFY nivel ENUM('TODOS','AZUL','VERDE','AMARILLO','ROJO') NULL");
+                    st.executeUpdate("UPDATE ensayo_figura SET nivel='TODOS' WHERE nivel IS NULL");
+                    st.executeUpdate("ALTER TABLE ensayo_figura MODIFY nivel ENUM('TODOS','AZUL','VERDE','AMARILLO','ROJO') NOT NULL DEFAULT 'TODOS', " +
+                                     "DROP PRIMARY KEY, ADD PRIMARY KEY (id_ensayo, id_figura, nivel)");
+                    st.executeUpdate("CREATE OR REPLACE VIEW v_ensayo_resumen AS SELECT en.id_ensayo, en.fecha, en.tipo, en.estado, " +
+                            "SUM(a.confirmacion = 'SI') AS confirmados, SUM(a.confirmacion = 'SIN_RESPUESTA') AS sin_respuesta, " +
+                            "SUM(a.estado_real IN ('AP','AN','TJ','TI')) AS asistieron, SUM(a.estado_real IN ('AP','AN')) AS puntuales, " +
+                            "SUM(a.estado_real IN ('TJ','TI')) AS tardanzas, SUM(a.estado_real IN ('FJ','FI')) AS faltas, " +
+                            "(SELECT COUNT(DISTINCT ef.id_figura) FROM ensayo_figura ef WHERE ef.id_ensayo = en.id_ensayo) AS figuras_ensenadas, " +
+                            "(SELECT COUNT(*) FROM historial_evaluacion h WHERE h.id_ensayo = en.id_ensayo AND h.aplicado = 1 " +
+                            " AND FIELD(h.color_nuevo,'ROJO','AMARILLO','VERDE','AZUL') > FIELD(COALESCE(h.color_anterior,''),'ROJO','AMARILLO','VERDE','AZUL')) AS avances " +
+                            "FROM ensayo en LEFT JOIN asistencia a ON a.id_ensayo = en.id_ensayo GROUP BY en.id_ensayo, en.fecha, en.tipo, en.estado");
+                }
+                hecho.add("figuras enseñadas: en cada nivel se elige de toda la matriz, y hay una parte \"todos juntos\"");
+            }
             // A los inactivos (salieron del grupo) no se les cobra: sus cuotas pendientes quedan exoneradas (una vez; después lo hace la baja)
             if (existeTabla(c, "cuota") && !existeFila(c, "SELECT 1 FROM config WHERE clave='migracion.cuotas_inactivos'")) {
                 try (PreparedStatement ps = c.prepareStatement(MiembroDao.SIN_COBRO_INACTIVOS);

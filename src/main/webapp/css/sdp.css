@@ -168,8 +168,12 @@ body:has(.menu-toggle:checked) { overflow: hidden; }
 .chip.amarillo { background: var(--amarillo-soft); color: var(--amarillo); }
 .chip.rojo { background: var(--rojo-soft); color: var(--rojo); }
 .chip.sin { background: var(--neutral-soft); color: var(--neutral); }
+.chip.todos { background: var(--primary-soft); color: var(--primary); }
 .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; }
 .dot.azul { background: var(--azul); } .dot.verde { background: var(--verde); } .dot.amarillo { background: var(--amarillo); } .dot.rojo { background: var(--rojo); }
+.dot.todos { background: var(--primary); } .dot.sin { background: var(--neutral); }
+.check-item .dot { margin-left: auto; flex: none; width: 10px; height: 10px; }
+.grupo-fig .agregar-fig { margin-top: 4px; color: var(--muted, #6b6f8a); }
 
 .tag { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; white-space: nowrap; text-transform: uppercase; }
 .tag.neutral { background: var(--neutral-soft); color: var(--neutral); }
