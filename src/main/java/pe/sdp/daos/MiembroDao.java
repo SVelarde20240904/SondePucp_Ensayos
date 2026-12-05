@@ -314,13 +314,25 @@ public class MiembroDao extends BaseDao {
         return l;
     }
 
+    /** Da de baja. A quien sale del grupo no se le cobra: sus cuotas pendientes quedan exoneradas
+     *  (menos las que tienen un pago esperando confirmación, que Finanzas revisa como siempre). */
     public void inactivar(int id, String motivo, int idAdmin) throws SQLException {
         try (Connection c = getConnection();
-             PreparedStatement ps = c.prepareStatement("UPDATE miembro SET estado='INACTIVO', baja_por=?, motivo_baja=? WHERE id_miembro=?")) {
+             PreparedStatement ps = c.prepareStatement("UPDATE miembro SET estado='INACTIVO', baja_por=?, motivo_baja=? WHERE id_miembro=?");
+             PreparedStatement cu = c.prepareStatement(SIN_COBRO_INACTIVOS + " AND c.id_miembro=?")) {
             ps.setInt(1, idAdmin); setTexto(ps, 2, motivo); ps.setInt(3, id);
             ps.executeUpdate();
+            cu.setInt(1, idAdmin); cu.setInt(2, id);
+            cu.executeUpdate();
         }
     }
+
+    /** Exonera las cuotas pendientes de los miembros inactivos (salieron del grupo: no se les cobra). Parámetro 1: quién lo hace (o NULL). */
+    public static final String SIN_COBRO_INACTIVOS =
+            "UPDATE cuota c JOIN miembro m ON m.id_miembro=c.id_miembro LEFT JOIN pago_cuota p ON p.id_pago=c.id_pago " +
+            "SET c.estado='EXONERADA', c.monto_pagado=NULL, c.id_pago=NULL, c.nota='Salió del grupo: no se le cobra', " +
+            "c.actualizado_por=?, c.fecha_actualizacion=NOW() " +
+            "WHERE m.estado='INACTIVO' AND c.estado='PENDIENTE' AND (p.id_pago IS NULL OR p.estado<>'POR_CONFIRMAR')";
 
     public void reactivar(int id) throws SQLException {
         try (Connection c = getConnection(); PreparedStatement ps = c.prepareStatement("UPDATE miembro SET estado='ACTIVO' WHERE id_miembro=?")) {

@@ -244,6 +244,16 @@ public class ArranqueDao extends BaseDao {
                 migrarRrpp(c);
                 hecho.add("módulo RRPP (roles, externos del jueves, visitas formales, directorio) y encuestas");
             }
+            // A los inactivos (salieron del grupo) no se les cobra: sus cuotas pendientes quedan exoneradas (una vez; después lo hace la baja)
+            if (existeTabla(c, "cuota") && !existeFila(c, "SELECT 1 FROM config WHERE clave='migracion.cuotas_inactivos'")) {
+                try (PreparedStatement ps = c.prepareStatement(MiembroDao.SIN_COBRO_INACTIVOS);
+                     Statement st = c.createStatement()) {
+                    ps.setNull(1, java.sql.Types.INTEGER);
+                    int n = ps.executeUpdate();
+                    st.executeUpdate("INSERT INTO config (clave, valor) VALUES ('migracion.cuotas_inactivos','1')");
+                    hecho.add("cuotas de los inactivos exoneradas (" + n + "): ya no se les cobra");
+                }
+            }
             // Pie de Inicio y del login: los emojis de los admins (una sola vez; después se editan en Roles y permisos)
             if (!existeFila(c, "SELECT 1 FROM config WHERE clave='migracion.emojis_inicio'")) {
                 try (Statement st = c.createStatement()) {

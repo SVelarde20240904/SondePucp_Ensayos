@@ -79,7 +79,8 @@ def main(path):
     DELETE t FROM tmp_cu t LEFT JOIN miembro m ON m.id_miembro = t.id WHERE m.id_miembro IS NULL OR NOT ({V.format(p='t.palabra')});
     -- inserta o actualiza solo cuotas intactas (pendientes, sin pago, sin abono). estado va al final: MySQL evalúa en orden
     INSERT INTO cuota (id_miembro, anio, mes, estado, monto_fijo, monto_pagado, nota)
-    SELECT id, anio, mes, estado, fijo, pagado, nota FROM tmp_cu
+    SELECT t.id, t.anio, t.mes, t.estado, t.fijo, t.pagado, t.nota FROM tmp_cu t JOIN miembro mi ON mi.id_miembro = t.id
+     WHERE NOT (mi.estado = 'INACTIVO' AND t.estado = 'PENDIENTE')     -- a quien salió del grupo no se le cobra
     ON DUPLICATE KEY UPDATE
       monto_fijo   = IF(cuota.estado = 'PENDIENTE' AND cuota.id_pago IS NULL AND cuota.abonado = 0, VALUES(monto_fijo), cuota.monto_fijo),
       monto_pagado = IF(cuota.estado = 'PENDIENTE' AND cuota.id_pago IS NULL AND cuota.abonado = 0, VALUES(monto_pagado), cuota.monto_pagado),

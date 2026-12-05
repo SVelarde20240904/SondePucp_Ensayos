@@ -82,6 +82,10 @@ def main(path):
         w("UPDATE miembro m JOIN x_id x ON x.web=m.nombre SET m.estado='INACTIVO', m.fecha_baja=NOW(), "
           "m.motivo_baja='Marcado Inactivo en la Matriz de Figuras' "
           "WHERE m.estado='ACTIVO' AND x.excel IN (" + ",".join(q(n) for n in inactivos) + ");")
+        w("-- A quien salió del grupo no se le cobra: sus cuotas pendientes quedan exoneradas")
+        w("UPDATE cuota c JOIN miembro m ON m.id_miembro=c.id_miembro LEFT JOIN pago_cuota p ON p.id_pago=c.id_pago "
+          "SET c.estado='EXONERADA', c.monto_pagado=NULL, c.id_pago=NULL, c.nota='Salió del grupo: no se le cobra', c.fecha_actualizacion=NOW() "
+          "WHERE m.estado='INACTIVO' AND c.estado='PENDIENTE' AND (p.id_pago IS NULL OR p.estado<>'POR_CONFIRMAR');")
     w("")
 
     # ---------------- Histórico ----------------
