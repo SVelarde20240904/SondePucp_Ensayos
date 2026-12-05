@@ -19,3 +19,6 @@ backup-*.sql
 antes-de-pruebas*.sql
 db/actualizacion_*.sql
 actualizacion_*.sql
+# Python
+__pycache__/
+*.pyc
