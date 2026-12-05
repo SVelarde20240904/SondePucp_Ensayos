@@ -70,10 +70,18 @@ def main(path):
           f"SELECT {q(nom)},{q(comp)},{q(rol)},{q(fr)},'ACTIVO',{q(r[6] if isinstance(r[6], (dt.date, dt.datetime)) else None)},{q(r[7])} "
           f"FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM miembro WHERE nombre={q(nom)} OR nombre_completo={q(comp)});")
     inactivos = [str(r[0]).strip() for r in miembros if str(r[5] or "").strip().lower() == "inactivo"]
+    # En la web el nombre corto puede ser distinto al del Excel: se busca por nombre corto y, si no, por nombre completo
+    w("-- Equivalencia nombre del Excel -> nombre en la web (por nombre corto o, si no, por nombre completo)")
+    w("DROP TEMPORARY TABLE IF EXISTS x_id;")
+    w("CREATE TEMPORARY TABLE x_id (excel VARCHAR(60), completo VARCHAR(120), web VARCHAR(60));")
+    w("INSERT INTO x_id (excel, completo) VALUES\n  " + ",\n  ".join(f"({q(r[0])},{q(r[1] or r[0])})" for r in miembros) + ";")
+    w("UPDATE x_id x SET x.web = COALESCE((SELECT m.nombre FROM miembro m WHERE m.nombre=x.excel LIMIT 1), "
+      "(SELECT m.nombre FROM miembro m WHERE m.nombre_completo=x.completo LIMIT 1));")
     if inactivos:
         w("-- Inactivos en el Excel (solo si en la web siguen activos)")
-        w("UPDATE miembro SET estado='INACTIVO', fecha_baja=NOW(), motivo_baja='Marcado Inactivo en la Matriz de Figuras' "
-          "WHERE estado='ACTIVO' AND nombre IN (" + ",".join(q(n) for n in inactivos) + ");")
+        w("UPDATE miembro m JOIN x_id x ON x.web=m.nombre SET m.estado='INACTIVO', m.fecha_baja=NOW(), "
+          "m.motivo_baja='Marcado Inactivo en la Matriz de Figuras' "
+          "WHERE m.estado='ACTIVO' AND x.excel IN (" + ",".join(q(n) for n in inactivos) + ");")
     w("")
 
     # ---------------- Histórico ----------------
@@ -95,6 +103,7 @@ def main(path):
       "fuente VARCHAR(20), aplicado TINYINT, fecha DATETIME);")
     for lote in lotes(filas):
         w("INSERT INTO x_hist VALUES\n  " + ",\n  ".join(lote) + ";")
+    w("UPDATE x_hist x JOIN x_id i ON i.excel=x.nombre SET x.nombre=i.web WHERE i.web IS NOT NULL;")
     w("""INSERT INTO historial_evaluacion (id_miembro, id_figura, color_anterior, color_nuevo, fuente, aplicado, id_periodo, registrado_por, fecha)
 SELECT m.id_miembro, f.id_figura, x.color_anterior, x.color_nuevo, x.fuente, x.aplicado,
        IF(x.fuente='MENSUAL', (SELECT p.id_periodo FROM periodo_autoevaluacion p WHERE p.anio=YEAR(x.fecha) AND p.mes=MONTH(x.fecha)), NULL),
@@ -125,6 +134,7 @@ WHERE NOT EXISTS (SELECT 1 FROM historial_evaluacion h WHERE h.id_miembro=m.id_m
       ";")
     for lote in lotes(celdas):
         w("INSERT INTO x_mat VALUES\n  " + ",\n  ".join(lote) + ";")
+    w("UPDATE x_mat x JOIN x_id i ON i.excel=x.nombre SET x.nombre=i.web WHERE i.web IS NOT NULL;")
     w("""-- 3a) celdas que la web no tiene (gente nueva)
 INSERT INTO evaluacion (id_miembro, id_figura, color, fecha_actualizacion)
 SELECT m.id_miembro, f.id_figura, x.color, x.fecha FROM x_mat x JOIN miembro m ON m.nombre=x.nombre JOIN figura f ON f.nombre=x.figura
@@ -172,6 +182,7 @@ WHERE x.color_hist IS NOT NULL AND x.color<>x.color_hist AND e.color=x.color_his
           ";")
         for lote in lotes(asis):
             w("INSERT INTO x_asis VALUES\n  " + ",\n  ".join(lote) + ";")
+        w("UPDATE x_asis x JOIN x_id i ON i.excel=x.nombre SET x.nombre=i.web WHERE i.web IS NOT NULL;")
         w("""INSERT INTO asistencia (id_ensayo, id_miembro, confirmacion, estado_real)
 SELECT (SELECT MIN(e.id_ensayo) FROM ensayo e WHERE e.fecha=x.fecha AND e.estado<>'CANCELADO'), m.id_miembro, x.confirmacion, x.estado_real
 FROM x_asis x JOIN miembro m ON m.nombre=x.nombre
@@ -186,8 +197,7 @@ SET s.estado_real=x.estado_real WHERE s.estado_real IS NULL AND x.estado_real IS
     # ---------------- Avisos ----------------
     w("-- 5) Nombres o figuras del Excel que la web no reconoce (si sale algo, revisar a mano)")
     # (MySQL no deja usar la misma tabla temporal dos veces en una consulta: van separadas)
-    w("SELECT 'miembro no encontrado' AS aviso, x.nombre AS valor FROM (SELECT nombre FROM x_mat UNION SELECT nombre FROM x_hist) x "
-      "WHERE NOT EXISTS (SELECT 1 FROM miembro m WHERE m.nombre=x.nombre);")
+    w("SELECT 'miembro no encontrado' AS aviso, excel AS valor FROM x_id WHERE web IS NULL;")
     w("SELECT 'figura no encontrada' AS aviso, x.figura AS valor FROM (SELECT figura FROM x_mat UNION SELECT figura FROM x_hist) x "
       "WHERE NOT EXISTS (SELECT 1 FROM figura f WHERE f.nombre=x.figura);")
     w("COMMIT;")
