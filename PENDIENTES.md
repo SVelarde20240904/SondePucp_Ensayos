@@ -68,6 +68,7 @@ Pasar de "Sistema de Ensayos" a **la página de SDP**:
 - Implica: tabla `team`, `miembro_team(id_miembro, id_team, rol_en_team)`, permisos evaluados por team, y menú armado según los teams del usuario. Las decisiones de esta tanda (teams, apodos, etc.) se diseñan pensando en esto.
 
 ## Descartado
+- **Registrar a quien sube de nivel a mitad del ensayo** (ej. de Verde a Amarillo): no se contempla; lo que aprendió ahí lo actualiza en la autoevaluación mensual.
 - Registrar las visitas informales a sociales («todos somos RRPP»): no lo van a hacer (24/11).
 - «Tallerista de la semana» en Comunica (24/11): no va.
 - Pantallas de celular en Figma: la app ya es mobile first y se probó en celular, no hacen falta mockups.
