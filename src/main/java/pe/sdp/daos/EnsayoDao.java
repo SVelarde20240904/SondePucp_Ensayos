@@ -455,12 +455,14 @@ public class EnsayoDao extends BaseDao {
     /**
      * Figuras enseñadas que el miembro puede autoevaluar en ese ensayo (si asistió):
      * - ensayo sin niveles (todos juntos) o miembro sin nivel: todas las que se vieron;
-     * - por niveles: las de su nivel + las de los niveles donde también estuvo ese día (si no hay ninguna, todas).
+     * - por niveles: las de la parte todos juntos + las de su nivel + las de los niveles donde también estuvo ese día
+     *   o que enseñó (los del equipo de ensayos dictan en un nivel que no es el suyo). Si no hay ninguna, todas.
      * Primero las suyas.
      */
     public List<FiguraSugerida> figurasParaAutoevaluar(int idEnsayo, int idMiembro) throws SQLException {
         String sql = "SELECT ef.id_figura, f.nombre, ef.nivel, " +
-                     " (ef.nivel = 'TODOS' OR ef.nivel = n.nivel OR EXISTS (SELECT 1 FROM ensayo_nivel_extra x WHERE x.id_ensayo=ef.id_ensayo AND x.id_miembro=a.id_miembro AND x.nivel=ef.nivel)) AS mio, " +
+                     " (ef.nivel = 'TODOS' OR ef.nivel = n.nivel OR EXISTS (SELECT 1 FROM ensayo_nivel_extra x WHERE x.id_ensayo=ef.id_ensayo AND x.id_miembro=a.id_miembro AND x.nivel=ef.nivel) " +
+                     "  OR EXISTS (SELECT 1 FROM ensayo_dicto d WHERE d.id_ensayo=ef.id_ensayo AND d.id_miembro=a.id_miembro AND d.nivel=ef.nivel)) AS mio, " +
                      " e.por_niveles, n.nivel AS su_nivel FROM ensayo_figura ef JOIN ensayo e ON e.id_ensayo=ef.id_ensayo " +
                      "JOIN figura f ON f.id_figura=ef.id_figura AND f.activa=1 " +
                      "JOIN asistencia a ON a.id_ensayo=ef.id_ensayo AND a.id_miembro=? AND a.estado_real IN ('AP','AN','TJ','TI') " +
