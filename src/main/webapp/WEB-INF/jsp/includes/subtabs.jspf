@@ -34,6 +34,9 @@
       <a class="pill-link${sub == 'tablero' ? ' on' : ''}" href="${ctx}/comunica">Tablero</a>
       <a class="pill-link${sub == 'cumpleanos' ? ' on' : ''}" href="${ctx}/comunica/cumpleanos">Cumpleaños</a>
       <a class="pill-link${sub == 'ideas' ? ' on' : ''}" href="${ctx}/comunica/ideas">Ideas</a>
+      <a class="pill-link${sub == 'grabaciones' ? ' on' : ''}" href="${ctx}/comunica/grabaciones">Grabaciones</a>
+      <a class="pill-link${sub == 'fotos' ? ' on' : ''}" href="${ctx}/comunica/fotos">Fotos</a>
+      <a class="pill-link${sub == 'talleristas' ? ' on' : ''}" href="${ctx}/comunica/talleristas">Talleristas</a>
       <a class="pill-link${sub == 'plantillas' ? ' on' : ''}" href="${ctx}/comunica/plantillas">Plantillas</a>
       <a class="pill-link${sub == 'archivo' ? ' on' : ''}" href="${ctx}/comunica/archivo">Archivo</a>
     </nav>
@@ -44,6 +47,8 @@
       <a class="pill-link${sub == 'externos' ? ' on' : ''}" href="${ctx}/rrpp/externos">Externos del jueves</a>
       <a class="pill-link${sub == 'visitas' ? ' on' : ''}" href="${ctx}/rrpp/visitas">Visitas formales</a>
       <a class="pill-link${sub == 'directorio' ? ' on' : ''}" href="${ctx}/rrpp/directorio">Directorio</a>
+      <a class="pill-link${sub == 'agenda' ? ' on' : ''}" href="${ctx}/agenda">Agenda</a>
+      <a class="pill-link${sub == 'mapa' ? ' on' : ''}" href="${ctx}/agenda/mapa">Mapa</a>
     </nav>
   </c:when>
 </c:choose>

@@ -48,4 +48,27 @@
   </div>
 </div>
 </form>
+
+<%-- Fotos para Comunica (opcional): formulario aparte porque sube archivos --%>
+<form class="card" id="fotos" method="post" action="${ctx}/mis-fotos" enctype="multipart/form-data" style="margin-top:24px"><input type="hidden" name="_csrf" value="${sessionScope.csrf}">
+  <div class="inline" style="justify-content:space-between"><h2>📸 Tus fotos para Comunica</h2>
+    <c:if test="${not empty miFoto}"><span class="tag ${miFoto.estado == 'APROBADA' ? 'ok' : (miFoto.estado == 'RECHAZADA' ? 'bad' : 'warn')}">${miFoto.estadoTexto}</span></c:if></div>
+  <p>Opcional. Comunica las usa para presentarte (por ejemplo, en la historia destacada de los talleristas). Sube una seria y una divertida, y cuéntanos algo de ti. Solo las ve el team Comunica.</p>
+  <c:if test="${miFoto.estado == 'RECHAZADA' and not empty miFoto.nota}"><div class="flash bad">Comunica te pide cambiarla: <c:out value="${miFoto.nota}"/></div></c:if>
+  <div class="form-row">
+    <c:forEach var="t" items="seria,divertida">
+      <c:set var="hay" value="${t == 'seria' ? miFoto.seria : miFoto.divertida}"/>
+      <div class="field"><label for="f-${t}">Foto ${t} <span class="muted">(JPG o PNG)</span></label>
+        <c:if test="${hay}"><img class="mi-foto" src="${ctx}/mi-foto?t=${t == 'seria' ? 's' : 'd'}" alt="Tu foto ${t}">
+          <label class="xs muted"><input type="checkbox" name="quitar${t == 'seria' ? 'Seria' : 'Divertida'}"> Quitar esta foto</label></c:if>
+        <input class="input" type="file" id="f-${t}" name="${t}" accept="image/jpeg,image/png">
+        <span class="muted xs">${t == 'seria' ? 'De frente, buena luz, fondo limpio.' : 'Bailando, haciendo una figura o con tu mejor cara 😄'}</span></div>
+    </c:forEach>
+  </div>
+  <div class="field"><label for="f-desc">Descripción <span class="muted">(máx. 400 letras)</span></label>
+    <textarea class="input" id="f-desc" name="descripcion" rows="3" maxlength="400" placeholder="Ej: Estudio Ingeniería Industrial, bailo desde 2024 y mi figura favorita es el Dile que no."><c:out value="${miFoto.descripcion}"/></textarea></div>
+  <div class="inline"><button class="btn btn-primary" name="action" value="guardar">${empty miFoto ? 'Enviar a Comunica' : 'Guardar cambios'}</button>
+    <c:if test="${not empty miFoto}"><button class="btn btn-ghost" name="action" value="borrar" formnovalidate onclick="return confirm('¿Borrar tus fotos y tu descripción?')">Borrar todo</button></c:if>
+    <c:if test="${not empty miFoto}"><span class="muted xs">Enviado el ${miFoto.fechaTexto}. Si cambias algo, Comunica lo vuelve a revisar.</span></c:if></div>
+</form>
 <%@ include file="/WEB-INF/jsp/includes/bottom.jspf" %>

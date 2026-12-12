@@ -339,8 +339,11 @@ public class RrppServlet extends BaseServlet {
         d.put("instagram", ig);
         String correo = (String) d.get("correo");
         if (correo != null && !correo.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) { Sesion.error(req, "Revisa el correo."); return null; }
-        String l = ComunicaServlet.link(texto(req, "linkMapa"));
-        if (l == null) { Sesion.error(req, "El link de Google Maps tiene que empezar con https://"); return null; }
+        String lm = texto(req, "linkMapa");
+        // también se pueden pegar las coordenadas ("-12.0697, -77.0798"): se guardan como link de Google Maps
+        if (lm != null && lm.matches("^\\s*-?\\d{1,3}\\.\\d+\\s*,\\s*-?\\d{1,3}\\.\\d+\\s*$")) lm = "https://www.google.com/maps?q=" + lm.replaceAll("\\s", "");
+        String l = ComunicaServlet.link(lm);
+        if (l == null) { Sesion.error(req, "El link de Google Maps tiene que empezar con https:// (o pega las coordenadas, ej. -12.0697, -77.0798)"); return null; }
         d.put("linkMapa", l.isEmpty() ? null : l);
         String ciclo = texto(req, "ciclo");
         d.put("ciclo", ciclo != null && ciclo.matches("\\d{4}-[0-2]") ? ciclo : null);
@@ -358,12 +361,20 @@ public class RrppServlet extends BaseServlet {
             Map<String, Object> d = leerContacto(req);
             if (d == null) { ir(req, resp, "/rrpp/contacto?cat=" + (en(RrppDao.CATEGORIAS, texto(req, "categoria")) ? texto(req, "categoria") : "RUEDA")); return; }
             int nuevo = dao.crearContacto(d, yo);
-            Sesion.ok(req, "Contacto agregado al directorio.");
+            boolean enMapa = new pe.sdp.daos.AgendaDao().ubicarContacto(nuevo, (String) d.get("linkMapa"));
+            Sesion.ok(req, "Contacto agregado al directorio." + (d.get("linkMapa") == null ? "" : enMapa ? " Ya sale en el mapa 📍" : " No pude ubicarlo en el mapa con ese link: pega el link largo de Google Maps o las coordenadas."));
             ir(req, resp, "/rrpp/contacto?id=" + nuevo); return;
         }
         if (id == null || dao.contacto(id) == null) { Sesion.error(req, "Ese contacto no existe."); ir(req, resp, "/rrpp/directorio"); return; }
         switch (a) {
-            case "guardar" -> { Map<String, Object> d = leerContacto(req); if (d != null) { dao.actualizarContacto(id, d); Sesion.ok(req, "Contacto guardado."); } }
+            case "guardar" -> {
+                Map<String, Object> d = leerContacto(req);
+                if (d != null) {
+                    dao.actualizarContacto(id, d);
+                    boolean enMapa = new pe.sdp.daos.AgendaDao().ubicarContacto(id, (String) d.get("linkMapa"));
+                    Sesion.ok(req, "Contacto guardado." + (d.get("linkMapa") == null || enMapa ? "" : " Ojo: no pude ubicarlo en el mapa con ese link (pega el link largo o las coordenadas)."));
+                }
+            }
             case "interaccion" -> {
                 String nota = texto(req, "nota");
                 LocalDate f = fecha(req, "fechaNota");

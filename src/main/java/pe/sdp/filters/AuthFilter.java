@@ -57,7 +57,7 @@ public class AuthFilter implements Filter {
         }
         cabeceras(req, resp);
 
-        boolean estatica = ruta.startsWith("/css/") || ruta.startsWith("/js/") || ruta.startsWith("/img/") || ruta.equals("/favicon.ico");
+        boolean estatica = ruta.startsWith("/css/") || ruta.startsWith("/js/") || ruta.startsWith("/img/") || ruta.startsWith("/vendor/") || ruta.equals("/favicon.ico");
         if (estatica) { chain.doFilter(request, response); return; }
 
         // 2. CSRF
@@ -122,7 +122,8 @@ public class AuthFilter implements Filter {
         resp.setHeader("Referrer-Policy", "same-origin");
         resp.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
         resp.setHeader("Content-Security-Policy",
-                "default-src 'self'; img-src 'self' data:; " +
+                // img-src: los cuadritos del mapa de OpenStreetMap (agenda y mapa de RRPP)
+                "default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; " +
                 "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; " +
                 "script-src 'self' 'unsafe-inline'; form-action 'self'; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; " +
                 "frame-src https://drive.google.com https://www.youtube-nocookie.com");

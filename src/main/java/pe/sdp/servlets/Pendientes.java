@@ -113,6 +113,17 @@ public final class Pendientes {
                     (Boolean.TRUE.equals(p.get("vencido")) ? "Se pasó la fecha: " : "Para el ") + p.get("fechaObjetivoTexto") + " · " + p.get("tipoTexto") + " en " + p.get("redTexto"),
                     "/comunica/proyecto?id=" + p.get("id"), "Abrir", Boolean.TRUE.equals(p.get("vencido")) ? "warn" : "info"));
 
+        // Comunica fase 2: fotos por revisar (para el team) y convocatorias de grabación abiertas (para todos)
+        if (comunica.esDelEquipo(yo)) {
+            int fotos = new FotoDao().porRevisar();
+            if (fotos > 0)
+                l.add(item("📸", fotos + (fotos == 1 ? " foto por revisar" : " fotos por revisar"), "Fotos que mandaron los miembros desde Mi perfil",
+                        "/comunica/fotos?estado=PENDIENTE", "Revisar", "info"));
+        }
+        for (Map<String, Object> g : new GrabacionDao().abiertasSinMi(yo))
+            l.add(item("🎬", "Grabación: " + g.get("titulo"), g.get("cuando") + (String.valueOf(g.get("cierreTexto")).isEmpty() ? "" : " · apúntate hasta el " + g.get("cierreTexto")),
+                    "/inicio#grabaciones", "Ver", "info"));
+
         int resp = new EncargoDao().pendientesDe(yo);
         if (resp > 0)
             l.add(item("✅", resp + (resp == 1 ? " responsabilidad pendiente" : " responsabilidades pendientes"), "Lo que te toca esta semana",

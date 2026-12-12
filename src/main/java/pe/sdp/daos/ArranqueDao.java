@@ -290,6 +290,49 @@ public class ArranqueDao extends BaseDao {
                 }
                 hecho.add("externos: la lista se envía a la DAES a más tardar el lunes y ahí cierra el Form");
             }
+            // Comunica fase 2: fotos de los miembros (seria y divertida + descripción, las aprueba Comunica), talleristas en la
+            // historia destacada y convocatorias de grabación (cualquier miembro se apunta desde Inicio)
+            if (existeTabla(c, "com_proyecto") && !existeTabla(c, "com_grabacion")) {
+                String UTF = " ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+                try (Statement st = c.createStatement()) {
+                    st.executeUpdate("CREATE TABLE IF NOT EXISTS com_foto (id_miembro INT PRIMARY KEY, foto_seria MEDIUMBLOB NULL, foto_divertida MEDIUMBLOB NULL, " +
+                                     "descripcion VARCHAR(400) NULL, estado ENUM('PENDIENTE','APROBADA','RECHAZADA') NOT NULL DEFAULT 'PENDIENTE', nota VARCHAR(200) NULL, " +
+                                     "fecha_envio DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, revisado_por INT NULL, fecha_revision DATETIME NULL, " +
+                                     "CONSTRAINT fk_foto_m FOREIGN KEY (id_miembro) REFERENCES miembro(id_miembro) ON DELETE CASCADE, " +
+                                     "CONSTRAINT fk_foto_rev FOREIGN KEY (revisado_por) REFERENCES miembro(id_miembro) ON DELETE SET NULL)" + UTF);
+                    st.executeUpdate("CREATE TABLE IF NOT EXISTS com_destacada (id_miembro INT PRIMARY KEY, fecha DATE NOT NULL, marcado_por INT NULL, " +
+                                     "CONSTRAINT fk_dest_m FOREIGN KEY (id_miembro) REFERENCES miembro(id_miembro) ON DELETE CASCADE, " +
+                                     "CONSTRAINT fk_dest_por FOREIGN KEY (marcado_por) REFERENCES miembro(id_miembro) ON DELETE SET NULL)" + UTF);
+                    st.executeUpdate("CREATE TABLE IF NOT EXISTS com_grabacion (id INT AUTO_INCREMENT PRIMARY KEY, titulo VARCHAR(120) NOT NULL, " +
+                                     "link_referencia VARCHAR(500) NULL, indicaciones TEXT NULL, fecha DATE NULL, hora TIME NULL, lugar VARCHAR(200) NULL, " +
+                                     "cupos SMALLINT NULL, cierre DATE NULL, estado ENUM('ABIERTA','CERRADA','GRABADA','CANCELADA') NOT NULL DEFAULT 'ABIERTA', " +
+                                     "id_proyecto INT NULL, creado_por INT NULL, fecha_creacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY ix_grab_estado (estado), " +
+                                     "CONSTRAINT fk_grab_proy FOREIGN KEY (id_proyecto) REFERENCES com_proyecto(id) ON DELETE SET NULL, " +
+                                     "CONSTRAINT fk_grab_crea FOREIGN KEY (creado_por) REFERENCES miembro(id_miembro) ON DELETE SET NULL)" + UTF);
+                    st.executeUpdate("CREATE TABLE IF NOT EXISTS com_grabacion_inscrito (id_grabacion INT NOT NULL, id_miembro INT NOT NULL, nota VARCHAR(100) NULL, " +
+                                     "fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (id_grabacion, id_miembro), " +
+                                     "CONSTRAINT fk_gi_grab FOREIGN KEY (id_grabacion) REFERENCES com_grabacion(id) ON DELETE CASCADE, " +
+                                     "CONSTRAINT fk_gi_m FOREIGN KEY (id_miembro) REFERENCES miembro(id_miembro) ON DELETE CASCADE)" + UTF);
+                }
+                hecho.add("Comunica fase 2: fotos de los miembros, talleristas en la destacada y convocatorias de grabación");
+            }
+            // RRPP fase 2: agenda de casino de Lima (eventos fijos y únicos) y mapa (coordenadas de los contactos y eventos)
+            if (existeTabla(c, "rrpp_contacto") && !existeTabla(c, "rrpp_evento")) {
+                String UTF = " ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+                try (Statement st = c.createStatement()) {
+                    if (!existeColumna(c, "rrpp_contacto", "lat"))
+                        st.executeUpdate("ALTER TABLE rrpp_contacto ADD lat DECIMAL(9,6) NULL, ADD lng DECIMAL(9,6) NULL");
+                    st.executeUpdate("CREATE TABLE IF NOT EXISTS rrpp_evento (id INT AUTO_INCREMENT PRIMARY KEY, nombre VARCHAR(120) NOT NULL, " +
+                                     "tipo ENUM('FIJO','UNICO') NOT NULL DEFAULT 'UNICO', dia_semana TINYINT NULL, semana_mes TINYINT NULL, fecha DATE NULL, " +
+                                     "hora_inicio TIME NULL, hora_fin TIME NULL, lugar VARCHAR(200) NULL, link_mapa VARCHAR(500) NULL, " +
+                                     "lat DECIMAL(9,6) NULL, lng DECIMAL(9,6) NULL, id_contacto INT NULL, organizador VARCHAR(120) NULL, costo VARCHAR(80) NULL, " +
+                                     "link_info VARCHAR(500) NULL, notas VARCHAR(500) NULL, activo TINYINT(1) NOT NULL DEFAULT 1, " +
+                                     "creado_por INT NULL, fecha_creacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY ix_ev_fecha (fecha), " +
+                                     "CONSTRAINT fk_ev_cont FOREIGN KEY (id_contacto) REFERENCES rrpp_contacto(id) ON DELETE SET NULL, " +
+                                     "CONSTRAINT fk_ev_crea FOREIGN KEY (creado_por) REFERENCES miembro(id_miembro) ON DELETE SET NULL)" + UTF);
+                }
+                hecho.add("RRPP fase 2: agenda de casino de Lima y mapa");
+            }
             // Nadie puede figurar dos veces con la misma función en un taller (pasaba al sumarse como "adicional" siendo del plan).
             // Se queda la fila del plan (o la más antigua) y hereda la asistencia/nivel de la repetida si le faltaba.
             try (Statement st = c.createStatement()) {

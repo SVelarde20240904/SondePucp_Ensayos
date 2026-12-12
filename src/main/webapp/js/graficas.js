@@ -131,7 +131,7 @@
     opt = opt || {};
     if (!items.length) { cont.innerHTML = '<p class="empty">Sin datos todavía.</p>'; return; }
     var fila = 34, f = marco(cont, items.length * fila + 8), etq = Math.min(170, Math.max(90, f0(items))), m = { l: etq, r: 80 };
-    var max = Math.max.apply(null, items.map(function (i) { return i.v; }));
+    var max = Math.max.apply(null, items.map(function (i) { return i.v; })) || 1;
     items.forEach(function (it, i) {
       var y = 4 + i * fila, ancho = Math.max(2, (f.W - m.l - m.r) * it.v / max), h = 18;
       f.s.appendChild(txt(etq - 10, y + 14 + (fila - 22) / 2, it.k, { 'class': 'graf-etq', 'text-anchor': 'end' }));

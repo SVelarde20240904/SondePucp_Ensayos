@@ -772,3 +772,43 @@ table.saludos tr.atrasado td:first-child b { color: var(--rojo); }
 .timeline-simple { list-style: none; display: flex; flex-direction: column; gap: 10px; }
 .timeline-simple li { border-left: 3px solid var(--primary-soft); padding-left: 10px; }
 table.table td small { display: block; font-size: 12px; color: var(--text-2); }
+
+/* Comunica fase 2: fotos, talleristas y grabaciones */
+.par-fotos { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background: var(--border); }
+.galeria.fotos { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.galeria.fotos details { font-size: 12px; }
+.galeria.fotos details[open] { display: flex; flex-direction: column; gap: 6px; }
+.galeria.fotos summary { cursor: pointer; color: var(--text-2); }
+.mini-fotos { display: flex; gap: 4px; margin-bottom: 4px; }
+.mini-fotos img, .mini-fotos .sin { width: 44px; height: 55px; border-radius: 6px; object-fit: cover; display: grid; place-items: center; background: var(--neutral-soft); font-size: 18px; }
+.mi-foto { width: 120px; height: 150px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); display: block; }
+.grab-item { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-top: 1px solid var(--border); }
+.grab-item:first-of-type { border-top: 0; padding-top: 4px; }
+.grab-item small { color: var(--text-2); }
+.card.grab { gap: 10px; }
+
+/* RRPP fase 2: agenda de casino y mapa */
+.semana-nav { align-items: center; gap: 10px; flex-wrap: wrap; }
+.agenda-dias { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.agenda-dia { padding: 14px 16px; gap: 8px; }
+.agenda-dia h3 { margin: 0; font-size: 15px; }
+.agenda-dia.hoy { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.agenda-dia.pasado { opacity: .7; }
+.agenda-ev { display: grid; grid-template-columns: 118px 1fr; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--bg); border-left: 4px solid #D2462F; }
+.agenda-ev.sdp { border-left-color: var(--ink); background: var(--primary-soft); }
+.agenda-ev.cruce { box-shadow: inset 0 0 0 2px #F2C94C; }
+.agenda-ev .hora { font-size: 12px; font-weight: 600; color: var(--text-2); }
+.agenda-ev small { display: block; color: var(--text-2); font-size: 12px; }
+.agenda-ev small.c-rojo { color: var(--rojo); font-weight: 600; }
+@media (max-width: 560px) { .agenda-ev { grid-template-columns: 1fr; gap: 2px; } }
+.mapa { width: 100%; height: 340px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); position: relative; z-index: 0; isolation: isolate; }
+.mapa.grande { height: min(70vh, 560px); }
+.mapa-leyenda { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text-2); }
+.mapa-leyenda i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; vertical-align: -1px; }
+.mapa-leyenda i.anillo { background: #fff; box-shadow: inset 0 0 0 3px #F2C94C; }
+.mapa-ev + .mapa-ev { margin-top: 8px; padding-top: 8px; border-top: 1px solid #ddd; }
+.mapa-cruce { color: #b4361f; font-weight: 600; }
+.lista-ev { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.lista-ev li { padding: 8px 0; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.lista-ev li:first-child { border-top: 0; }
+.lista-ev small { color: var(--text-2); font-size: 12px; flex-basis: 100%; }

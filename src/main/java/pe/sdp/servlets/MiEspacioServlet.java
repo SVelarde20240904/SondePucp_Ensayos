@@ -81,6 +81,7 @@ public class MiEspacioServlet extends BaseServlet {
                     req.setAttribute("yo", miembros.obtener(yo));
                     req.setAttribute("facultades", AdminServlet.FACULTADES);
                     req.setAttribute("maxNacimiento", LocalDate.now().minusYears(14));
+                    req.setAttribute("miFoto", new pe.sdp.daos.FotoDao().mia(yo));
                     vista(req, resp, "miembro/mi-perfil");
                 }
             }
@@ -100,6 +101,7 @@ public class MiEspacioServlet extends BaseServlet {
         req.setAttribute("pendientes", Pendientes.de(yo));
         req.setAttribute("porcentaje", ensayos.porcentajeAsistencia(yo));
         req.setAttribute("cumples", miembros.cumpleanosProximos(7));
+        req.setAttribute("grabaciones", new pe.sdp.daos.GrabacionDao().paraInicio(yo));
         vista(req, resp, "miembro/inicio");
     }
 

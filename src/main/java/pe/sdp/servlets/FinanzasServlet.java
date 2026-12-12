@@ -231,10 +231,47 @@ public class FinanzasServlet extends BaseServlet {
             Object[] a = ad.get(i);
             js.append(i == 0 ? "" : ",").append("{\"mes\":\"").append(Cuota.mesCorto((YearMonth) a[0])).append("\",\"ok\":").append(a[1]).append(",\"total\":").append(a[2]).append("}");
         }
-        // deuda por encargado de cobro
+        // deuda por encargado de cobro · recaudado vs esperado por mes · morosidad (cuántos meses debe cada activo)
+        List<Cuota> todas = dao.todas();
         Map<String, BigDecimal> porCobrador = new TreeMap<>();
-        for (Cuota c : dao.todas()) if (c.isVencida() && !c.isEnRevision() && c.isMiembroActivo())
-            porCobrador.merge(c.getCobrador() == null ? "Sin encargado" : c.getCobrador().split(" ")[0], c.getMontoHoy(), BigDecimal::add);
+        Map<YearMonth, BigDecimal[]> recaudo = new TreeMap<>();
+        Map<Integer, Integer> mesesDebe = new HashMap<>();
+        Set<Integer> activos = new HashSet<>();
+        BigDecimal porCobrar = BigDecimal.ZERO;
+        YearMonth hoyYm = YearMonth.from(hoy());
+        for (Cuota c : todas) {
+            if (c.isMiembroActivo()) activos.add(c.getIdMiembro());
+            if (c.isVencida() && !c.isEnRevision() && c.isMiembroActivo()) {
+                porCobrador.merge(c.getCobrador() == null ? "Sin encargado" : c.getCobrador().split(" ")[0], c.getMontoHoy(), BigDecimal::add);
+                mesesDebe.merge(c.getIdMiembro(), 1, Integer::sum);
+                porCobrar = porCobrar.add(c.getMontoHoy());
+            }
+            if (c.isExonerada() || c.getYm().isAfter(hoyYm)) continue;
+            // esperado: la cuota base del mes (o el monto fijo que vino del Excel, o 5.50 si es parte del pago anual)
+            BigDecimal base = c.getMontoFijo() != null ? c.getMontoFijo() : c.isPagoAnual() ? Cuota.ANUAL_MES : Cuota.MONTO;
+            BigDecimal cobrado = c.isPagada() ? (c.getMontoPagado() != null ? c.getMontoPagado() : base) : c.getAbonado();
+            BigDecimal[] r = recaudo.computeIfAbsent(c.getYm(), k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+            r[0] = r[0].add(base); r[1] = r[1].add(cobrado);
+        }
+        js.append("],\"recaudo\":[");
+        boolean pr = true;
+        for (Map.Entry<YearMonth, BigDecimal[]> e : recaudo.entrySet()) {
+            js.append(pr ? "" : ",").append("{\"mes\":\"").append(Cuota.mesCorto(e.getKey())).append("\",\"esperado\":").append(e.getValue()[0])
+              .append(",\"recaudado\":").append(e.getValue()[1]).append("}");
+            pr = false;
+        }
+        int[] tramos = new int[4];   // al día · 1 mes · 2 meses · 3 o más
+        for (Integer id : activos) tramos[Math.min(3, mesesDebe.getOrDefault(id, 0))]++;
+        js.append("],\"morosidad\":[{\"k\":\"Al día\",\"v\":").append(tramos[0]).append("},{\"k\":\"Debe 1 mes\",\"v\":").append(tramos[1])
+          .append("},{\"k\":\"Debe 2 meses\",\"v\":").append(tramos[2]).append("},{\"k\":\"Debe 3 o más\",\"v\":").append(tramos[3]).append("}");
+        int morosos = tramos[1] + tramos[2] + tramos[3];
+        req.setAttribute("morosos", morosos);
+        req.setAttribute("activosCuota", activos.size());
+        req.setAttribute("pctMorosidad", activos.isEmpty() ? 0 : Math.round(100.0 * morosos / activos.size()));
+        req.setAttribute("porCobrar", Formato.soles(porCobrar));
+        BigDecimal esp = BigDecimal.ZERO, rec = BigDecimal.ZERO;
+        for (BigDecimal[] r : recaudo.values()) { esp = esp.add(r[0]); rec = rec.add(r[1]); }
+        req.setAttribute("pctRecaudo", esp.signum() == 0 ? 0 : rec.multiply(BigDecimal.valueOf(100)).divide(esp, 0, java.math.RoundingMode.HALF_UP));
         List<Map.Entry<String, BigDecimal>> cobs = new ArrayList<>(porCobrador.entrySet());
         cobs.removeIf(e -> e.getValue().signum() <= 0);
         cobs.sort((a, b) -> b.getValue().compareTo(a.getValue()));

@@ -32,6 +32,7 @@
     <a class="${menu == 'Mi historial' ? 'active' : ''}" href="${ctx}/mi-feedback">Mi historial</a>
     <a class="${menu == 'Encuestas' ? 'active' : ''}" href="${ctx}/encuestas">Encuestas</a>
     <a class="${menu == 'Visitas' ? 'active' : ''}" href="${ctx}/visitas">Visitas a ruedas</a>
+    <a class="${menu == 'Agenda' ? 'active' : ''}" href="${ctx}/agenda">Agenda de casino</a>
     <a class="${menu == 'Mi perfil' ? 'active' : ''}" href="${ctx}/perfil">Mi perfil</a>
     <a class="${menu == 'Biblioteca' ? 'active' : ''}" href="${ctx}/biblioteca">Biblioteca de figuras</a>
   </nav>

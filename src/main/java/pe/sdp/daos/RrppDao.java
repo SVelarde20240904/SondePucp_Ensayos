@@ -259,6 +259,7 @@ public class RrppDao extends BaseDao {
         for (String k : List.of("nombre", "persona", "cargo", "telefono", "correo", "instagram", "ubicacion", "horario", "ciclo", "notas"))
             m.put(k, rs.getString(k));
         m.put("linkMapa", rs.getString("link_mapa"));
+        m.put("ubicado", rs.getObject("lat") != null);
         m.put("estado", est); m.put("estadoTexto", estadoContactoTexto(est));
         m.put("tono", switch (est) { case "ALIADO" -> "ok"; case "RESPONDIO" -> "info"; case "CONTACTADO" -> "warn"; default -> "neutral"; });
         LocalDate u = fecha(rs, "ultimo_contacto");

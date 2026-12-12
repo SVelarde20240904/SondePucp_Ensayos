@@ -1,0 +1,16 @@
+<%-- Campos de una convocatoria de grabación. Antes: <c:set var="gf" value="(la convocatoria o null si es nueva)"/> --%>
+<div class="field"><label for="g-titulo">Título</label><input class="input" id="g-titulo" name="titulo" maxlength="120" required value="<c:out value='${gf.titulo}'/>" placeholder="Ej: Trend del sombrero"></div>
+<div class="field"><label for="g-ref">TikTok de referencia</label><input class="input" type="url" id="g-ref" name="linkReferencia" maxlength="500" value="<c:out value='${gf.linkReferencia}'/>" placeholder="https://www.tiktok.com/@…/video/…"></div>
+<div class="field"><label for="g-ind">Indicaciones</label><textarea class="input" id="g-ind" name="indicaciones" rows="4" maxlength="2000" placeholder="Qué ropa traer, cuántas parejas, qué figura, si hay que saberse la coreo…"><c:out value="${gf.indicaciones}"/></textarea></div>
+<div class="form-row">
+  <div class="field"><label for="g-fecha">Día de grabación</label><input class="input" type="date" id="g-fecha" name="fecha" value="${gf.fechaIso}"></div>
+  <div class="field"><label for="g-hora">Hora</label><input class="input" type="time" id="g-hora" name="hora" value="${gf.horaIso}"></div>
+</div>
+<div class="field"><label for="g-lugar">Lugar</label><input class="input" id="g-lugar" name="lugar" maxlength="200" value="<c:out value='${gf.lugar}'/>" placeholder="Ej: Explanada del polideportivo, después del ensayo"></div>
+<div class="form-row">
+  <div class="field"><label for="g-cupos">Cupos <span class="muted">(opcional)</span></label><input class="input" type="number" min="1" max="500" id="g-cupos" name="cupos" value="${gf.cupos}" placeholder="Sin límite"></div>
+  <div class="field"><label for="g-cierre">Apuntarse hasta <span class="muted">(opcional)</span></label><input class="input" type="date" id="g-cierre" name="cierre" value="${gf.cierreIso}"></div>
+</div>
+<div class="field"><label for="g-proy">Proyecto del tablero <span class="muted">(opcional)</span></label>
+  <select class="input" id="g-proy" name="idProyecto"><option value="">— Ninguno —</option>
+    <c:forEach var="p" items="${proyectosAbiertos}"><option value="${p.id}" ${gf.idProyecto == p.id ? 'selected' : ''}><c:out value="${p.titulo}"/></option></c:forEach></select></div>

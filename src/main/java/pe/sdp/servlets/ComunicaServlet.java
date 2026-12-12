@@ -29,19 +29,30 @@ import java.util.*;
  *  /comunica/plantillas      plantillas de flyers (vista previa + link de Canva)
  *  /comunica/plantilla?id=   editar una plantilla
  *  /comunica/plantilla-img?id=  la vista previa
+ *  /comunica/grabaciones     convocatorias de grabación (publicar el TikTok a grabar; ver quiénes se apuntaron)
+ *  /comunica/grabacion?id=   editar una convocatoria y ver sus inscritos
+ *  /comunica/fotos           banco de fotos de los miembros (aprobar o pedir que la cambien)
+ *  /comunica/foto-img?id=&t= una foto (t = s seria · d divertida)
+ *  /comunica/talleristas     talleristas: ¿ya salieron en la historia destacada?
  *  /proponer-idea            cualquier miembro le propone una idea a Comunica
+ *  /mis-fotos (POST)         cualquier miembro sube sus fotos y descripción (desde Mi perfil)
+ *  /mi-foto?t=               mis propias fotos (vista previa en Mi perfil)
+ *  /grabacion (POST)         cualquier miembro se apunta o se borra de una grabación (desde Inicio)
  */
-@WebServlet(urlPatterns = {"/comunica", "/comunica/*", "/proponer-idea"})
-@MultipartConfig(maxFileSize = 8 * 1024 * 1024, maxRequestSize = 9 * 1024 * 1024)
+@WebServlet(urlPatterns = {"/comunica", "/comunica/*", "/proponer-idea", "/mis-fotos", "/mi-foto", "/grabacion"})
+@MultipartConfig(maxFileSize = 8 * 1024 * 1024, maxRequestSize = 17 * 1024 * 1024)
 public class ComunicaServlet extends BaseServlet {
 
     private static final String PERM = "GESTIONAR_COMUNICA";
     private static final String MOD = "MODERAR_COMUNICA";
     private final ComunicaDao dao = new ComunicaDao();
     private final ConfigDao config = new ConfigDao();
+    private final pe.sdp.daos.FotoDao fotos = new pe.sdp.daos.FotoDao();
+    private final pe.sdp.daos.GrabacionDao grabaciones = new pe.sdp.daos.GrabacionDao();
 
     private String ruta(HttpServletRequest req) {
-        if ("/proponer-idea".equals(req.getServletPath())) return "/proponer-idea";
+        String sp = req.getServletPath();
+        if (!sp.startsWith("/comunica")) return "todos" + sp;   // no confundir /grabacion (todos) con /comunica/grabacion
         return req.getPathInfo() == null ? "/" : req.getPathInfo();
     }
 
@@ -52,7 +63,9 @@ public class ComunicaServlet extends BaseServlet {
         int yo = Sesion.idUsuario(req);
         try {
             String r = ruta(req);
-            if ("/proponer-idea".equals(r)) { proponer(req, resp, yo); return; }
+            if ("todos/proponer-idea".equals(r)) { proponer(req, resp, yo); return; }
+            if ("todos/mi-foto".equals(r)) { foto(resp, yo, !"d".equals(req.getParameter("t"))); return; }
+            if ("todos/mis-fotos".equals(r) || "todos/grabacion".equals(r)) { resp.sendError(405); return; }
             if (!Sesion.requiere(req, resp, PERM)) return;
             req.setAttribute("puedeModerar", Sesion.tiene(req, MOD));
             req.setAttribute("tipos", ComunicaDao.TIPOS);
@@ -153,6 +166,48 @@ public class ComunicaServlet extends BaseServlet {
                     req.setAttribute("tiposPlantilla", ComunicaDao.TIPOS_PLANTILLA);
                     vista(req, resp, "comunica/plantilla");
                 }
+                case "/fotos" -> {
+                    String est = en(pe.sdp.daos.FotoDao.ESTADOS, texto(req, "estado")) ? texto(req, "estado") : null;
+                    req.setAttribute("fotos", fotos.todas(est));
+                    req.setAttribute("estado", est);
+                    req.setAttribute("porRevisar", fotos.porRevisar());
+                    vista(req, resp, "comunica/fotos");
+                }
+                case "/foto-img" -> {
+                    Integer id = entero(req, "id");
+                    if (id == null) { resp.sendError(404); return; }
+                    foto(resp, id, !"d".equals(req.getParameter("t")));
+                }
+                case "/talleristas" -> {
+                    String ciclo = texto(req, "ciclo");
+                    List<String> ciclos = fotos.ciclos();
+                    if (ciclo != null && !ciclos.contains(ciclo)) ciclo = null;
+                    List<Map<String, Object>> tal = fotos.talleristas(ciclo);
+                    int dest = 0;
+                    for (Map<String, Object> t : tal) if (Boolean.TRUE.equals(t.get("destacada"))) dest++;
+                    req.setAttribute("talleristas", tal);
+                    req.setAttribute("enDestacada", dest);
+                    req.setAttribute("ciclos", ciclos);
+                    req.setAttribute("ciclo", ciclo);
+                    vista(req, resp, "comunica/talleristas");
+                }
+                case "/grabaciones" -> {
+                    boolean todas = "1".equals(req.getParameter("todas"));
+                    req.setAttribute("grabaciones", grabaciones.lista(yo, todas));
+                    req.setAttribute("verTodas", todas);
+                    req.setAttribute("proyectosAbiertos", dao.proyectos(yo, List.of("EN_DESARROLLO", "IDEA"), null));
+                    vista(req, resp, "comunica/grabaciones");
+                }
+                case "/grabacion" -> {
+                    Integer id = entero(req, "id");
+                    Map<String, Object> g = id == null ? null : grabaciones.una(id, yo);
+                    if (g == null) { Sesion.error(req, "Esa convocatoria no existe."); ir(req, resp, "/comunica/grabaciones"); return; }
+                    req.setAttribute("g", g);
+                    req.setAttribute("inscritos", grabaciones.inscritos(id));
+                    req.setAttribute("estadosGrabacion", pe.sdp.daos.GrabacionDao.ESTADOS);
+                    req.setAttribute("proyectosAbiertos", dao.proyectos(yo, List.of("EN_DESARROLLO", "IDEA", "PUBLICADO"), null));
+                    vista(req, resp, "comunica/grabacion");
+                }
                 case "/plantilla-img" -> {
                     Integer id = entero(req, "id");
                     byte[] img = id == null ? null : dao.imagenPlantilla(id);
@@ -166,6 +221,16 @@ public class ComunicaServlet extends BaseServlet {
                 default -> resp.sendError(404);
             }
         } catch (SQLException e) { fallo(req, resp, e); }
+    }
+
+    private void foto(HttpServletResponse resp, int id, boolean seria) throws SQLException, IOException {
+        byte[] img = fotos.imagen(id, seria);
+        if (img == null) { resp.sendError(404); return; }
+        resp.setContentType("image/jpeg");
+        resp.setHeader("Cache-Control", "private, no-cache");
+        resp.setHeader("X-Content-Type-Options", "nosniff");
+        resp.setContentLength(img.length);
+        resp.getOutputStream().write(img);
     }
 
     /** Ciclo PUCP aproximado: enero-febrero = 0 (verano), marzo-julio = 1, agosto-diciembre = 2. */
@@ -196,7 +261,10 @@ public class ComunicaServlet extends BaseServlet {
         int yo = Sesion.idUsuario(req);
         try {
             String r = ruta(req);
-            if ("/proponer-idea".equals(r)) { postProponer(req, resp, yo); return; }
+            if ("todos/proponer-idea".equals(r)) { postProponer(req, resp, yo); return; }
+            if ("todos/mis-fotos".equals(r)) { postMisFotos(req, resp, yo); return; }
+            if ("todos/grabacion".equals(r)) { postApuntarme(req, resp, yo); return; }
+            if ("todos/mi-foto".equals(r)) { resp.sendError(405); return; }
             if (!Sesion.requiere(req, resp, PERM)) return;
             boolean mod = Sesion.tiene(req, MOD);
             switch (r) {
@@ -227,6 +295,29 @@ public class ComunicaServlet extends BaseServlet {
                     ir(req, resp, "/comunica/ideas" + (tag == null ? "" : "?tag=" + java.net.URLEncoder.encode(tag, java.nio.charset.StandardCharsets.UTF_8)));
                 }
                 case "/plantillas", "/plantilla" -> postPlantilla(req, resp, yo, mod);
+                case "/fotos" -> {
+                    Integer id = entero(req, "id");
+                    String a = accion(req, "");
+                    if (id != null && ("aprobar".equals(a) || "rechazar".equals(a))) {
+                        String nota = recortar(texto(req, "nota"), 200);
+                        if ("rechazar".equals(a) && nota == null) Sesion.error(req, "Cuéntale qué cambiar (ej. «la seria con fondo liso», «que se vea tu cara»).");
+                        else if (fotos.revisar(id, "aprobar".equals(a) ? "APROBADA" : "RECHAZADA", nota, yo))
+                            Sesion.ok(req, "aprobar".equals(a) ? "Fotos aprobadas ✓" : "Le saldrá en Mi perfil que tiene que cambiarlas.");
+                    }
+                    String est = texto(req, "estado");
+                    ir(req, resp, "/comunica/fotos" + (en(pe.sdp.daos.FotoDao.ESTADOS, est) ? "?estado=" + est : ""));
+                }
+                case "/talleristas" -> {
+                    Integer id = entero(req, "id");
+                    if (id != null) {
+                        boolean si = "si".equals(accion(req, ""));
+                        fotos.marcarDestacada(id, si, yo);
+                        Sesion.ok(req, si ? "Marcado: ya salió en la historia destacada ⭐" : "Desmarcado.");
+                    }
+                    String ciclo = texto(req, "ciclo");
+                    ir(req, resp, "/comunica/talleristas" + (ciclo != null && ciclo.matches("[\\w-]{1,10}") ? "?ciclo=" + ciclo : ""));
+                }
+                case "/grabaciones", "/grabacion" -> postGrabacion(req, resp, yo, mod);
                 default -> resp.sendError(404);
             }
         } catch (SQLException e) { fallo(req, resp, e); }
@@ -438,5 +529,109 @@ public class ComunicaServlet extends BaseServlet {
             }
             default -> ir(req, resp, "/comunica/plantillas");
         }
+    }
+
+    // ======================================================================
+    //  Comunica fase 2: fotos de los miembros y convocatorias de grabación
+    // ======================================================================
+
+    /** Lee una foto subida (JPG/PNG, se achica). Devuelve null si no vino; deja el error y devuelve FinanzasServlet.OCUPADO si falló. */
+    private byte[] leerFoto(HttpServletRequest req, String campo) throws IOException, ServletException {
+        Part p;
+        try { p = req.getPart(campo); } catch (IllegalStateException e) { Sesion.error(req, "La foto es muy pesada (máximo 8 MB)."); return FinanzasServlet.OCUPADO; }
+        if (p == null || p.getSize() == 0) return null;
+        byte[] img;
+        try (InputStream in = p.getInputStream()) { img = FinanzasServlet.comprimir(in.readAllBytes()); }
+        if (img == null) { Sesion.error(req, "No pude leer la foto. Súbela en JPG o PNG (si es del iPhone, mándatela por WhatsApp y descárgala: llega en JPG)."); return FinanzasServlet.OCUPADO; }
+        if (img == FinanzasServlet.DEMASIADO_GRANDE) { Sesion.error(req, "Esa foto es demasiado grande. Prueba con una captura o una versión más chica."); return FinanzasServlet.OCUPADO; }
+        if (img == FinanzasServlet.OCUPADO) { Sesion.error(req, "Hay varias fotos subiéndose a la vez. Inténtalo en un momento."); return FinanzasServlet.OCUPADO; }
+        return img;
+    }
+
+    private void postMisFotos(HttpServletRequest req, HttpServletResponse resp, int yo) throws SQLException, IOException, ServletException {
+        String volver = "/perfil#fotos";
+        if ("borrar".equals(accion(req, ""))) {
+            fotos.guardar(yo, null, null, null, true, true);
+            Sesion.ok(req, "Se borraron tus fotos y tu descripción.");
+            ir(req, resp, volver); return;
+        }
+        byte[] seria = leerFoto(req, "seria");
+        if (seria == FinanzasServlet.OCUPADO) { ir(req, resp, volver); return; }
+        byte[] divertida = leerFoto(req, "divertida");
+        if (divertida == FinanzasServlet.OCUPADO) { ir(req, resp, volver); return; }
+        String desc = recortar(texto(req, "descripcion"), 400);
+        fotos.guardar(yo, seria, divertida, desc, check(req, "quitarSeria") && seria == null, check(req, "quitarDivertida") && divertida == null);
+        Sesion.ok(req, fotos.mia(yo) == null ? "Listo: no quedó nada guardado." : "¡Gracias! Comunica revisará tus fotos 📸");
+        ir(req, resp, volver);
+    }
+
+    private void postApuntarme(HttpServletRequest req, HttpServletResponse resp, int yo) throws SQLException, IOException {
+        Integer id = entero(req, "id");
+        String volver = "comunica".equals(req.getParameter("volver")) && Sesion.tiene(req, PERM) && id != null ? "/comunica/grabacion?id=" + id : "/inicio#grabaciones";
+        Map<String, Object> g = id == null ? null : grabaciones.una(id, yo);
+        if (g == null) { Sesion.error(req, "Esa convocatoria ya no existe."); ir(req, resp, "/inicio"); return; }
+        if ("salir".equals(accion(req, "apuntar"))) {
+            grabaciones.desapuntar(id, yo);
+            Sesion.ok(req, "Listo, ya no estás en «" + g.get("titulo") + "».");
+        } else {
+            String err = grabaciones.apuntar(id, yo, recortar(texto(req, "nota"), 100));
+            if (err != null) Sesion.error(req, err);
+            else Sesion.ok(req, "¡Te apuntaste a «" + g.get("titulo") + "»! 🎬");
+        }
+        ir(req, resp, volver);
+    }
+
+    /** Formulario de convocatoria. Devuelve null (y deja el error) si algo no cuadra. */
+    private Map<String, Object> leerGrabacion(HttpServletRequest req) throws SQLException {
+        Map<String, Object> d = new HashMap<>();
+        String titulo = texto(req, "titulo");
+        if (titulo == null) { Sesion.error(req, "Ponle un título (ej. «Trend del sombrero»)."); return null; }
+        d.put("titulo", recortar(titulo, 120));
+        String ref = link(texto(req, "linkReferencia"));
+        if (ref == null) { Sesion.error(req, "El link de referencia tiene que empezar con https:// (el TikTok a recrear)."); return null; }
+        d.put("linkReferencia", ref.isEmpty() ? null : ref);
+        d.put("indicaciones", recortar(texto(req, "indicaciones"), 2000));
+        d.put("fecha", fecha(req, "fecha"));
+        d.put("hora", hora(req, "hora"));
+        d.put("lugar", recortar(texto(req, "lugar"), 200));
+        Integer cupos = entero(req, "cupos");
+        d.put("cupos", cupos == null || cupos <= 0 ? null : Math.min(cupos, 500));
+        LocalDate cierre = fecha(req, "cierre");
+        if (cierre != null && d.get("fecha") != null && cierre.isAfter((LocalDate) d.get("fecha"))) cierre = (LocalDate) d.get("fecha");
+        d.put("cierre", cierre);
+        Integer proy = entero(req, "idProyecto");
+        d.put("idProyecto", proy != null && dao.proyecto(proy, Sesion.idUsuario(req)) != null ? proy : null);
+        return d;
+    }
+
+    private void postGrabacion(HttpServletRequest req, HttpServletResponse resp, int yo, boolean mod) throws SQLException, IOException {
+        String a = accion(req, "guardar");
+        Integer id = entero(req, "id");
+        if ("crear".equals(a)) {
+            Map<String, Object> d = leerGrabacion(req);
+            if (d == null) { ir(req, resp, "/comunica/grabaciones"); return; }
+            int nuevo = grabaciones.crear(d, yo);
+            Sesion.ok(req, "¡Convocatoria publicada! A todos les sale en Inicio para apuntarse.");
+            ir(req, resp, "/comunica/grabacion?id=" + nuevo); return;
+        }
+        Map<String, Object> g = id == null ? null : grabaciones.una(id, yo);
+        if (g == null) { Sesion.error(req, "Esa convocatoria no existe."); ir(req, resp, "/comunica/grabaciones"); return; }
+        switch (a) {
+            case "guardar" -> { Map<String, Object> d = leerGrabacion(req); if (d != null) { grabaciones.actualizar(id, d); Sesion.ok(req, "Cambios guardados."); } }
+            case "estado" -> {
+                String e = texto(req, "estado");
+                if (en(pe.sdp.daos.GrabacionDao.ESTADOS, e)) { grabaciones.cambiarEstado(id, e); Sesion.ok(req, "«" + g.get("titulo") + "» → " + pe.sdp.daos.GrabacionDao.estadoTexto(e) + "."); }
+            }
+            case "quitar" -> {
+                Integer m = entero(req, "idMiembro");
+                if (m != null) { grabaciones.desapuntar(id, m); Sesion.ok(req, "Se quitó de la lista."); }
+            }
+            case "eliminar" -> {
+                if (!mod) Sesion.error(req, "Solo el admin o moderador de Comunica puede borrar convocatorias. Puedes cancelarla.");
+                else { grabaciones.eliminar(id); Sesion.ok(req, "Convocatoria eliminada."); ir(req, resp, "/comunica/grabaciones"); return; }
+            }
+            default -> { }
+        }
+        ir(req, resp, "/comunica/grabacion?id=" + id);
     }
 }

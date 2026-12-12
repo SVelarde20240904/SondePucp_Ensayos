@@ -22,6 +22,11 @@
     <div class="graf" id="g-cat" aria-label="Gastos por categoría"></div></div>
   <div class="card"><h2>Cuotas al día</h2><p>% de miembros que pagaron (o están exonerados) cada mes</p>
     <div class="graf" id="g-aldia" aria-label="Porcentaje de miembros al día por mes"></div></div>
+  <div class="card"><h2>Recaudado vs. esperado</h2><p>Lo que entró por las cuotas de cada mes frente a lo que debía entrar (sin contar exonerados) · en total se recaudó el ${pctRecaudo}%</p>
+    <div class="graf-leyenda"><span><i style="background:#3C68C4"></i>Recaudado</span><span><i style="background:#C08A2A"></i>Esperado</span></div>
+    <div class="graf" id="g-recaudo" aria-label="Cuotas recaudadas frente a lo esperado por mes"></div></div>
+  <div class="card"><h2>Morosidad</h2><p><b>${morosos}</b> de ${activosCuota} miembros activos (${pctMorosidad}%) tienen cuotas vencidas sin pagar · S/ ${porCobrar} por cobrar</p>
+    <div class="graf" id="g-mora" aria-label="Miembros activos según cuántos meses deben"></div></div>
   <div class="card"><h2>Deuda por encargado de cobro</h2><p>Cuotas vencidas sin pagar de los miembros activos</p>
     <div class="graf" id="g-cob" aria-label="Deuda por encargado de cobro"></div></div>
   <div class="card"><h2>Proyectos y eventos</h2><p>Lo que dejó o costó cada uno (según los movimientos con proyecto)</p>
@@ -86,6 +91,11 @@
       [{ nombre: 'Al día', valores: D.alDia.map(function (m) { return m.total ? Math.round(100 * m.ok / m.total) : 0; }) }],
       { fmt: function (v) { return v + '%'; }, fmtEje: function (v) { return Math.round(v) + '%'; } });
     grafBarras(document.getElementById('g-cob'), D.cobradores);
+    grafColumnas(document.getElementById('g-recaudo'), D.recaudo.map(function (m) { return m.mes; }), [
+      { nombre: 'Recaudado', valores: D.recaudo.map(function (m) { return m.recaudado; }) },
+      { nombre: 'Esperado', valores: D.recaudo.map(function (m) { return m.esperado; }) }]);
+    grafBarras(document.getElementById('g-mora'), D.morosidad, {
+      fmt: function (v) { return v + (v === 1 ? ' persona' : ' personas'); } });
   }
   dibujar();
   var t; window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(dibujar, 150); });

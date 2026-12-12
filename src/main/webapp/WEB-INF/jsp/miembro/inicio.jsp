@@ -73,6 +73,27 @@
       <div class="inline"><a class="btn btn-ghost btn-sm" href="${ctx}/mi-progreso">Ver mi progreso</a>
         <c:if test="${not empty porcentaje and porcentaje gt 0}"><span class="muted xs">${porcentaje}% de asistencia</span></c:if></div>
     </div>
+    <c:if test="${not empty grabaciones}">
+      <div class="card" id="grabaciones"><h2>🎬 Grabaciones de Comunica</h2>
+        <c:forEach var="g" items="${grabaciones}">
+          <div class="grab-item">
+            <b><c:out value="${g.titulo}"/></b>
+            <small>${g.cuando}<c:if test="${not empty g.lugar}"> · <c:out value="${g.lugar}"/></c:if></small>
+            <c:if test="${not empty g.indicaciones}"><p class="small" style="margin:4px 0;white-space:pre-line"><c:out value="${g.indicaciones}"/></p></c:if>
+            <div class="kmeta"><span class="tag info">${g.inscritos}${empty g.cupos ? '' : ' / '.concat(g.cupos)} apuntado${g.inscritos == 1 ? '' : 's'}</span>
+              <c:if test="${not empty g.cierreTexto and g.abierta}"><span class="tag neutral">Hasta el ${g.cierreTexto}</span></c:if></div>
+            <form method="post" action="${ctx}/grabacion" class="inline"><input type="hidden" name="_csrf" value="${sessionScope.csrf}"><input type="hidden" name="id" value="${g.id}">
+              <c:if test="${not empty g.linkReferencia}"><a class="btn btn-ghost btn-sm" href="${fn:escapeXml(g.linkReferencia)}" target="_blank" rel="noopener noreferrer">Ver el TikTok ↗</a></c:if>
+              <c:choose>
+                <c:when test="${g.apuntado}"><span class="tag ok">¡Estás apuntado(a)!</span><button class="btn btn-ghost btn-sm" name="action" value="salir">Ya no puedo</button></c:when>
+                <c:when test="${g.lleno}"><span class="tag warn">Cupos llenos</span></c:when>
+                <c:otherwise><input class="input" name="nota" maxlength="100" placeholder="Nota (opcional): ej. voy de follower" style="flex:1;min-width:140px"><button class="btn btn-primary btn-sm" name="action" value="apuntar">Me apunto</button></c:otherwise>
+              </c:choose>
+            </form>
+          </div>
+        </c:forEach>
+      </div>
+    </c:if>
     <c:if test="${not empty cumples}">
       <div class="card cumples"><h2>🎂 Cumpleaños de la semana</h2>
         <div class="cumple-lista">

@@ -29,7 +29,8 @@
       <div class="field"><label for="horario">Horario / cuándo hay social</label><input class="input" id="horario" name="horario" maxlength="200" value="${fn:escapeXml(k.horario)}" placeholder="Ej: Social los viernes 8 pm"></div>
     </div>
     <div class="form-row">
-      <div class="field"><label for="linkMapa">Google Maps</label><input class="input" type="url" id="linkMapa" name="linkMapa" maxlength="500" value="${fn:escapeXml(k.linkMapa)}" placeholder="https://maps.app.goo.gl/…"></div>
+      <div class="field"><label for="linkMapa">Google Maps <span class="muted">(link o coordenadas)</span></label><input class="input" id="linkMapa" name="linkMapa" maxlength="500" value="${fn:escapeXml(k.linkMapa)}" placeholder="https://maps.app.goo.gl/… o -12.0697, -77.0798">
+        <c:if test="${not empty k.linkMapa}"><span class="xs ${k.ubicado ? 'muted' : ''}" style="${k.ubicado ? '' : 'color:var(--rojo)'}">${k.ubicado ? '📍 Sale en el mapa de RRPP' : 'No se pudo ubicar en el mapa: pega el link largo de Google Maps (el de la barra del navegador) o las coordenadas.'}</span></c:if></div>
       <div class="field"><label for="ciclo">Ciclo <span class="muted">(H's y T's)</span></label><input class="input" id="ciclo" name="ciclo" maxlength="10" value="${fn:escapeXml(k.ciclo)}" placeholder="2026-2"></div>
     </div>
     <div class="form-row">
