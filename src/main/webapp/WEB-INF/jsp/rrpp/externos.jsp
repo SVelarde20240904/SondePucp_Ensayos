@@ -23,11 +23,18 @@
         </div>
       </form>
     </c:if>
-    <c:if test="${sem.sinTaller}">
+    <c:if test="${sem.sinTaller and not sem.pausado}">
       <form method="post" action="${ctx}/rrpp/externos"><input type="hidden" name="_csrf" value="${sessionScope.csrf}"><input type="hidden" name="jueves" value="${sem.jueves}">
         <button class="btn btn-secondary btn-sm" name="action" value="conTaller">Sí hay taller</button></form>
     </c:if>
     <c:if test="${puedeModerar}">
+      <form method="post" action="${ctx}/rrpp/externos" class="mt"><input type="hidden" name="_csrf" value="${sessionScope.csrf}">
+        <c:choose>
+          <c:when test="${sem.pausado}"><button class="btn btn-secondary btn-sm" name="action" value="reanudar">▶️ Volvieron los talleres</button></c:when>
+          <c:otherwise><button class="btn btn-ghost btn-sm" name="action" value="pausar" onclick="return confirm('¿No hay talleres hasta nuevo aviso? Se dejan de pedir externos cada semana.')">⏸️ No hay talleres hasta nuevo aviso</button></c:otherwise>
+        </c:choose></form>
+    </c:if>
+    <c:if test="${puedeModerar and not sem.pausado}">
       <form method="post" action="${ctx}/rrpp/externos" class="inline mt"><input type="hidden" name="_csrf" value="${sessionScope.csrf}"><input type="hidden" name="jueves" value="${sem.jueves}">
         <select class="input input-sm" name="encargado" aria-label="Encargado de la semana"><option value="">— Nadie —</option>
           <c:forEach var="e" items="${equipo}"><option value="${e.id}" ${e.id == sem.idEncargado ? 'selected' : ''}><c:out value="${e.nombre}"/></option></c:forEach></select>

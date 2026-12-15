@@ -96,6 +96,16 @@ public class RrppDao extends BaseDao {
         config.guardar("rrpp.meta_visitas", String.valueOf(meta));
     }
 
+    /** Talleres suspendidos hasta nuevo aviso: no se piden externos ni le llega nada al encargado. */
+    public boolean externosPausados() throws SQLException { return "1".equals(config.valor("rrpp.ext.pausado", "0")); }
+
+    /** Pausa o reanuda el ciclo de externos; la semana actual queda sin taller (o vuelve a tener). */
+    public void pausarExternos(boolean pausar) throws SQLException {
+        config.guardar("rrpp.ext.pausado", pausar ? "1" : "0");
+        asegurarSemana(juevesActual());
+        sinTaller(juevesActual(), pausar);
+    }
+
     private static int dia(String v, int porDefecto) {
         try { int d = Integer.parseInt(v); return d >= 1 && d <= 7 && d != 4 ? d : porDefecto; } catch (Exception e) { return porDefecto; }
     }
@@ -163,6 +173,8 @@ public class RrppDao extends BaseDao {
         m.putAll(cy);
         LocalDate h = hoy(); LocalDateTime now = ahora();
         LocalDate publicar = (LocalDate) cy.get("publicar"), limite = (LocalDate) cy.get("envio");
+        boolean pausado = externosPausados();   // las semanas que se crean en pausa nacen "sin taller"
+        m.put("pausado", pausado && !j.isBefore(juevesActual()));
         boolean sinTaller = Boolean.TRUE.equals(m.get("sinTaller"));
         boolean hayLink = m.get("link") != null, enviado = Boolean.TRUE.equals(m.get("enviado"));
         boolean activa = !sinTaller && !h.isAfter(j);
@@ -195,12 +207,12 @@ public class RrppDao extends BaseDao {
                 try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery(
                         "SELECT m.id_miembro FROM miembro m JOIN miembro_team mt ON mt.id_miembro=m.id_miembro JOIN team t ON t.id_team=mt.id_team " +
                         "WHERE t.codigo='RRPP' AND m.estado='ACTIVO' " +
-                        "ORDER BY (SELECT COUNT(*) FROM rrpp_externos x WHERE x.id_encargado=m.id_miembro), m.nombre LIMIT 1")) {
+                        "ORDER BY (SELECT COUNT(*) FROM rrpp_externos x WHERE x.id_encargado=m.id_miembro AND x.sin_taller=0), m.nombre LIMIT 1")) {
                     if (rs.next()) enc = rs.getInt(1);
                 }
             }
-            try (PreparedStatement ins = c.prepareStatement("INSERT IGNORE INTO rrpp_externos (jueves, id_encargado) VALUES (?,?)")) {
-                setFecha(ins, 1, jueves); setEntero(ins, 2, enc); ins.executeUpdate();
+            try (PreparedStatement ins = c.prepareStatement("INSERT IGNORE INTO rrpp_externos (jueves, id_encargado, sin_taller) VALUES (?,?,?)")) {
+                setFecha(ins, 1, jueves); setEntero(ins, 2, enc); ins.setBoolean(3, externosPausados()); ins.executeUpdate();
             }
         }
     }

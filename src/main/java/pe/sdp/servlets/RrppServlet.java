@@ -217,6 +217,12 @@ public class RrppServlet extends BaseServlet {
             }
             ir(req, resp, "/rrpp/externos"); return;
         }
+        if ("pausar".equals(a) || "reanudar".equals(a)) {
+            if (!mod) Sesion.error(req, "Solo el admin o moderador de RRPP pausa los externos.");
+            else if ("pausar".equals(a)) { dao.pausarExternos(true); Sesion.ok(req, "Externos en pausa: no hay talleres hasta nuevo aviso. Ya no le llega nada a nadie."); }
+            else { dao.pausarExternos(false); Sesion.ok(req, "Volvieron los talleres: el ciclo de externos corre otra vez desde esta semana."); }
+            ir(req, resp, "/rrpp/externos"); return;
+        }
         LocalDate j = fecha(req, "jueves");
         if (j == null || j.getDayOfWeek() != DayOfWeek.THURSDAY || j.isAfter(RrppDao.juevesActual().plusWeeks(1))) {
             Sesion.error(req, "Semana no válida."); ir(req, resp, "/rrpp/externos"); return;
@@ -231,7 +237,10 @@ public class RrppServlet extends BaseServlet {
             case "enviado" -> { dao.marcarEnviado(j, true, yo); Sesion.ok(req, "Marcado como enviado a la DAES ✓"); }
             case "deshacer" -> { dao.marcarEnviado(j, false, yo); Sesion.ok(req, "Se desmarcó el envío."); }
             case "sinTaller" -> { dao.sinTaller(j, true); Sesion.ok(req, "Esta semana no hay taller: no se piden externos."); }
-            case "conTaller" -> { dao.sinTaller(j, false); Sesion.ok(req, "Semana activa otra vez."); }
+            case "conTaller" -> {
+                if (dao.externosPausados()) Sesion.error(req, "Los talleres están en pausa. Primero reanúdalos.");
+                else { dao.sinTaller(j, false); Sesion.ok(req, "Semana activa otra vez."); }
+            }
             case "encargado" -> {
                 Integer e = entero(req, "encargado");
                 if (!mod) Sesion.error(req, "Solo el admin o moderador de RRPP cambia el encargado.");

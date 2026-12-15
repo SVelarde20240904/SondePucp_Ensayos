@@ -1,5 +1,6 @@
 <%-- Línea de tiempo del ciclo de externos (variable sem) --%>
 <c:choose>
+  <c:when test="${sem.pausado}"><p class="note info">⏸️ Talleres en pausa hasta nuevo aviso: no se piden externos.</p></c:when>
   <c:when test="${sem.sinTaller}"><p class="note info">Esta semana no hay taller: no se piden externos.</p></c:when>
   <c:otherwise>
     <ol class="linea-ext">

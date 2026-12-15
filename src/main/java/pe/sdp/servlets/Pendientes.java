@@ -75,7 +75,7 @@ public final class Pendientes {
 
         // Externos del taller del jueves: a todos mientras el Form está abierto; al encargado (y a mod/admin de RRPP si se atrasa), publicar y enviar
         RrppDao rrpp = new RrppDao();
-        Map<String, Object> sem = rrpp.semana(RrppDao.juevesActual());
+        Map<String, Object> sem = rrpp.externosPausados() ? Map.of() : rrpp.semana(RrppDao.juevesActual());
         if (Boolean.TRUE.equals(sem.get("abierto")))
             l.add(0, item("🎟️", "¿Traes a alguien al taller del jueves " + sem.get("juevesCorto") + "?", "Regístralo en el Form antes de que RRPP envíe la lista a la DAES (a más tardar el " + sem.get("envioCorto") + ")",
                     "/externos", "Registrar", "info"));
