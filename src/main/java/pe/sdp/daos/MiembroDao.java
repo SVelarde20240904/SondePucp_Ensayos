@@ -269,8 +269,8 @@ public class MiembroDao extends BaseDao {
             for (int t : teams) { ps.setInt(1, id); ps.setInt(2, t); ps.setInt(3, idAdmin); ps.addBatch(); }
             ps.executeBatch();
         }
-        // estar en el team Comunica o RRPP basta para entrar a su sección: si no tiene ningún rol de ese team, recibe el de "Equipo"
-        String[][] equipos = {{"COMUNICA", "12", "12,13,14"}, {"RRPP", "15", "15,16,17"}};
+        // estar en el team Comunica, RRPP o Logística basta para entrar a su sección: si no tiene ningún rol de ese team, recibe el de "Equipo"
+        String[][] equipos = {{"COMUNICA", "12", "12,13,14"}, {"RRPP", "15", "15,16,17"}, {"LOGISTICA", "18", "18,19,20"}};
         for (String[] e : equipos)
             try (PreparedStatement ps = c.prepareStatement(
                     "INSERT IGNORE INTO miembro_rol (id_miembro, id_rol, asignado_por) SELECT mt.id_miembro, " + e[1] + ", ? FROM miembro_team mt " +

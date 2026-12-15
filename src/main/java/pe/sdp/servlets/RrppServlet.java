@@ -34,6 +34,7 @@ public class RrppServlet extends BaseServlet {
 
     private static final String PERM = "GESTIONAR_RRPP";
     private static final String MOD = "MODERAR_RRPP";
+    private static final String LOG = "GESTIONAR_LOGISTICA";
     private final RrppDao dao = new RrppDao();
 
     private String ruta(HttpServletRequest req) {
@@ -61,8 +62,11 @@ public class RrppServlet extends BaseServlet {
                 vista(req, resp, "rrpp/visitas-todos");
                 return;
             }
-            if (!Sesion.requiere(req, resp, PERM)) return;
+            // el directorio se comparte con Logística (proveedores, lugares, contactos de SDP)
+            boolean soloDirectorio = ("/directorio".equals(r) || "/contacto".equals(r)) && !Sesion.tiene(req, PERM) && Sesion.tiene(req, LOG);
+            if (!soloDirectorio && !Sesion.requiere(req, resp, PERM)) return;
             req.setAttribute("puedeModerar", Sesion.tiene(req, MOD));
+            req.setAttribute("dirGrupo", soloDirectorio ? "logistica" : "rrpp");
             switch (r) {
                 case "/" -> {
                     req.setAttribute("sem", dao.semana(RrppDao.juevesActual()));
@@ -141,7 +145,7 @@ public class RrppServlet extends BaseServlet {
                     if (id == null) {
                         k = new HashMap<>();
                         k.put("nuevo", true);
-                        String cat = en(RrppDao.CATEGORIAS, texto(req, "cat")) ? texto(req, "cat") : "RUEDA";
+                        String cat = en(RrppDao.CATEGORIAS, texto(req, "cat")) ? texto(req, "cat") : (Sesion.tiene(req, PERM) ? "RUEDA" : "PROVEEDOR");
                         k.put("categoria", cat);
                         k.put("estado", "SIN_CONTACTAR");
                         if ("H_T".equals(cat)) k.put("ciclo", ComunicaServlet.cicloActual());
@@ -188,7 +192,8 @@ public class RrppServlet extends BaseServlet {
                 ir(req, resp, "/visitas" + (id == null ? "" : "#v" + id));
                 return;
             }
-            if (!Sesion.requiere(req, resp, PERM)) return;
+            boolean soloDirectorio = "/contacto".equals(r) && !Sesion.tiene(req, PERM) && Sesion.tiene(req, LOG);
+            if (!soloDirectorio && !Sesion.requiere(req, resp, PERM)) return;
             boolean mod = Sesion.tiene(req, MOD);
             switch (r) {
                 case "/externos" -> postExternos(req, resp, yo, mod);

@@ -1,0 +1,21 @@
+<%-- Campos de una cosa del inventario (variable it: null si es nueva) --%>
+<div class="field"><label for="i-nombre">Nombre</label><input class="input" id="i-nombre" name="nombre" maxlength="100" value="${fn:escapeXml(it.nombre)}" placeholder="Ej: Parlante JBL grande" required></div>
+<div class="form-row">
+  <div class="field"><label for="i-cat">Categoría</label><select class="input" id="i-cat" name="categoria">
+    <c:forEach var="k" items="${categorias}"><option value="${k}" ${k == (empty it ? cat : it.categoria) ? 'selected' : ''}>${k == 'SONIDO' ? '🔊 Sonido' : k == 'CABLES' ? '🔌 Cables y extensiones' : k == 'DECORACION' ? '🎈 Decoración' : k == 'VESTUARIO' ? '👕 Vestuario' : k == 'MERCH' ? '📌 Merch' : k == 'COCINA' ? '🍫 Cocina y comida' : k == 'PAPELERIA' ? '📝 Papelería' : k == 'LIMPIEZA' ? '🧹 Limpieza' : '📦 Otros'}</option></c:forEach></select></div>
+  <div class="field"><label for="i-cant">Cantidad</label><input class="input" type="number" id="i-cant" name="cantidad" min="1" max="9999" value="${empty it ? 1 : it.cantidad}" required></div>
+</div>
+<div class="form-row">
+  <div class="field"><label for="i-ubi">Dónde se guarda</label><input class="input" id="i-ubi" name="ubicacion" maxlength="100" list="ubis" value="${fn:escapeXml(it.ubicacion)}" placeholder="Ej: Casillero">
+    <datalist id="ubis"><option value="Casillero"><option value="Casa de un miembro"><option value="Oficina de la agrupación"></datalist></div>
+  <c:if test="${not empty it}">
+    <div class="field"><label for="i-est">Estado</label><select class="input" id="i-est" name="estado">
+      <c:forEach var="k" items="${estados}"><option value="${k}" ${k == it.estado ? 'selected' : ''}>${k == 'BUENO' ? 'Bueno' : k == 'REGULAR' ? 'Regular' : k == 'MALOGRADO' ? 'Malogrado' : k == 'PERDIDO' ? 'Perdido' : 'Dado de baja'}</option></c:forEach></select></div>
+  </c:if>
+  <c:if test="${empty it}"><input type="hidden" name="estado" value="BUENO">
+    <div class="field"><label for="i-val">Valor aprox. (S/) <span class="muted">(opcional)</span></label><input class="input" id="i-val" name="valor" inputmode="decimal" placeholder="Ej: 250"></div></c:if>
+</div>
+<c:if test="${not empty it}"><div class="field"><label for="i-val">Valor aprox. por unidad (S/) <span class="muted">(opcional)</span></label><input class="input" id="i-val" name="valor" inputmode="decimal" value="${it.valor}" placeholder="Ej: 250"></div></c:if>
+<label class="setting"><span>Se lo lleva alguien después del taller o ensayo<small class="muted" style="display:block">Sale en «¿Quién se lleva las cosas?»</small></span>
+  <span class="switch"><input type="checkbox" name="seLleva" ${it.seLleva ? 'checked' : ''}><span></span></span></label>
+<div class="field"><label for="i-notas">Notas <span class="muted">(opcional)</span></label><textarea class="input" id="i-notas" name="notas" rows="2" maxlength="500" placeholder="Ej: el cable de carga está en la bolsa negra"><c:out value="${it.notas}"/></textarea></div>

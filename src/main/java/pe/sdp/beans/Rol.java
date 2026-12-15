@@ -18,7 +18,7 @@ public class Rol {
     public void setNombre(String nombre) { this.nombre = nombre; }
 
     /** Color de la etiqueta: Owner dorado, roles de ensayos en azul. */
-    public String getTono() { return "ADMIN".equals(codigo) ? "warn" : (codigo != null && codigo.endsWith("TALLERES") ? "ok" : (codigo != null && codigo.endsWith("FINANZAS") ? "neutral" : (codigo != null && codigo.endsWith("COMUNICA") ? "bad" : (codigo != null && codigo.endsWith("RRPP") ? "warn" : "info")))); }
+    public String getTono() { return "ADMIN".equals(codigo) ? "warn" : (codigo != null && codigo.endsWith("TALLERES") ? "ok" : (codigo != null && codigo.endsWith("FINANZAS") ? "neutral" : (codigo != null && codigo.endsWith("COMUNICA") ? "bad" : (codigo != null && codigo.endsWith("RRPP") ? "warn" : (codigo != null && codigo.endsWith("LOGISTICA") ? "ok" : "info"))))); }
     /** Texto corto para las etiquetas. */
     public String getCorto() {
         return switch (codigo == null ? "" : codigo) {
@@ -38,6 +38,9 @@ public class Rol {
             case "ADMIN_RRPP" -> "Admin RRPP";
             case "MODERADOR_RRPP" -> "Mod. RRPP";
             case "EQUIPO_RRPP" -> "RRPP";
+            case "ADMIN_LOGISTICA" -> "Admin logística";
+            case "MODERADOR_LOGISTICA" -> "Mod. logística";
+            case "EQUIPO_LOGISTICA" -> "Logística";
             default -> nombre;
         };
     }

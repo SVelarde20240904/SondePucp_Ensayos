@@ -812,3 +812,8 @@ table.table td small { display: block; font-size: 12px; color: var(--text-2); }
 .lista-ev li { padding: 8px 0; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
 .lista-ev li:first-child { border-top: 0; }
 .lista-ev small { color: var(--text-2); font-size: 12px; flex-basis: 100%; }
+
+/* Logística: aprobar gastos de eventos en la caja */
+.aprobar-ev { justify-content: flex-end; gap: 6px; }
+.aprobar-ev .input { width: 170px; flex: none; }
+@media (max-width: 720px) { .aprobar-ev .input { width: 100%; } }

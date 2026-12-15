@@ -193,6 +193,7 @@ public class FinanzasServlet extends BaseServlet {
         Map<YearMonth, BigDecimal[]> mes = new TreeMap<>();
         for (YearMonth ym = primero; !ym.isAfter(ultimo); ym = ym.plusMonths(1)) mes.put(ym, new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
         Map<String, BigDecimal> porCategoria = new TreeMap<>(), proyIn = new TreeMap<>(), proyOut = new TreeMap<>();
+        Map<String, Integer> eventoDe = new HashMap<>();
         BigDecimal ingresos = BigDecimal.ZERO, gastos = BigDecimal.ZERO;
         for (Map<String, Object> m : movs) {
             LocalDate f = (LocalDate) m.get("fecha");
@@ -204,6 +205,7 @@ public class FinanzasServlet extends BaseServlet {
             else { x[1] = x[1].add(monto); gastos = gastos.add(monto); porCategoria.merge((String) m.get("categoria"), monto, BigDecimal::add); }
             String p = (String) m.get("proyecto");
             if (p != null) (in ? proyIn : proyOut).merge(p, monto, BigDecimal::add);
+            if (p != null && m.get("idEvento") != null) eventoDe.put(p, (Integer) m.get("idEvento"));
         }
         for (Map.Entry<YearMonth, BigDecimal> e : cuotasWeb.entrySet()) {
             mes.computeIfAbsent(e.getKey(), k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO})[0] =
@@ -283,7 +285,9 @@ public class FinanzasServlet extends BaseServlet {
         List<Map<String, String>> proyectos = new ArrayList<>();
         for (String p : nombresProy) {
             BigDecimal a = proyIn.getOrDefault(p, BigDecimal.ZERO), b = proyOut.getOrDefault(p, BigDecimal.ZERO);
-            proyectos.add(Map.of("nombre", p, "in", Formato.soles(a), "out", Formato.soles(b), "neto", Formato.soles(a.subtract(b)), "negativo", String.valueOf(a.subtract(b).signum() < 0)));
+            Map<String, String> pm = new HashMap<>(Map.of("nombre", p, "in", Formato.soles(a), "out", Formato.soles(b), "neto", Formato.soles(a.subtract(b)), "negativo", String.valueOf(a.subtract(b).signum() < 0)));
+            if (eventoDe.containsKey(p)) pm.put("idEvento", String.valueOf(eventoDe.get(p)));
+            proyectos.add(pm);
         }
         YearMonth ym = YearMonth.from(hoy());
         BigDecimal[] actual = mes.getOrDefault(ym, new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
@@ -296,6 +300,9 @@ public class FinanzasServlet extends BaseServlet {
         req.setAttribute("netoMesNegativo", actual[0].subtract(actual[1]).signum() < 0);
         req.setAttribute("mesTexto", Cuota.mesTexto(ym));
         req.setAttribute("movimientos", movs);
+        pe.sdp.daos.LogisticaDao logistica = new pe.sdp.daos.LogisticaDao();
+        req.setAttribute("porAprobarEv", logistica.porAprobar());
+        req.setAttribute("eventosCortos", logistica.eventosCortos());
         req.setAttribute("tablaMeses", tablaMeses);
         req.setAttribute("proyectos", proyectos);
         req.setAttribute("proyectosUsados", caja.proyectos());
@@ -433,7 +440,22 @@ public class FinanzasServlet extends BaseServlet {
                 case "/caja" -> {
                     if (!Sesion.requiere(req, resp, "GESTIONAR_CAJA")) return;
                     pe.sdp.daos.CajaDao caja = new pe.sdp.daos.CajaDao();
-                    if ("eliminar".equals(accion(req, ""))) {
+                    String acc = accion(req, "");
+                    if ("aprobarEv".equals(acc) || "rechazarEv".equals(acc)) {
+                        pe.sdp.daos.LogisticaDao logistica = new pe.sdp.daos.LogisticaDao();
+                        Integer idEv = entero(req, "idEvMov");
+                        if (idEv != null && "aprobarEv".equals(acc)) {
+                            if (logistica.aprobar(idEv, yo)) Sesion.ok(req, "Aprobado: ya está en la caja, enlazado a su evento.");
+                            else Sesion.error(req, "Ese movimiento ya no estaba por aprobar.");
+                        } else if (idEv != null) {
+                            String nota = texto(req, "nota");
+                            if (nota == null) Sesion.error(req, "Escribe por qué lo rechazas: Logística lo va a ver.");
+                            else { logistica.rechazar(idEv, nota.length() > 200 ? nota.substring(0, 200) : nota, yo); Sesion.ok(req, "Rechazado. Logística verá el motivo en el evento."); }
+                        }
+                        ir(req, resp, "/finanzas/caja#por-aprobar");
+                        return;
+                    }
+                    if ("eliminar".equals(acc)) {
                         Integer id = entero(req, "idMov");
                         if (id != null) { caja.eliminar(id); Sesion.ok(req, "Movimiento eliminado."); }
                     } else {
@@ -446,8 +468,12 @@ public class FinanzasServlet extends BaseServlet {
                             Sesion.error(req, "Revisa la fecha, el concepto y el monto.");
                         else {
                             if (cat == null) cat = "Otros";
+                            // si es de un evento de Logística, queda enlazado y el proyecto lleva el nombre del evento
+                            Integer idEvento = entero(req, "evento");
+                            Map<String, Object> ev = idEvento == null ? null : new pe.sdp.daos.LogisticaDao().evento(idEvento);
+                            if (ev != null) proyecto = (String) ev.get("nombre"); else idEvento = null;
                             caja.agregar(f, tipo, cat.length() > 40 ? cat.substring(0, 40) : cat, concepto.length() > 200 ? concepto.substring(0, 200) : concepto,
-                                    monto.setScale(2, java.math.RoundingMode.HALF_UP), proyecto == null ? null : (proyecto.length() > 80 ? proyecto.substring(0, 80) : proyecto), yo);
+                                    monto.setScale(2, java.math.RoundingMode.HALF_UP), proyecto == null ? null : (proyecto.length() > 80 ? proyecto.substring(0, 80) : proyecto), idEvento, yo);
                             Sesion.ok(req, ("INGRESO".equals(tipo) ? "Ingreso" : "Gasto") + " de S/ " + Formato.soles(monto) + " registrado.");
                         }
                     }

@@ -3,7 +3,7 @@
    Los textos vienen de la gente: siempre se escapan antes de ponerlos en el popup. */
 (function (w) {
   'use strict';
-  var COL = { RUEDA: '#3C68C4', ACADEMIA: '#8A5CC2', CENTRO_FEDERADO: '#2E8B6E', H_T: '#C08A2A', AUTORIDAD: '#6B6E82', OTRO: '#6B6E82' };
+  var COL = { RUEDA: '#3C68C4', ACADEMIA: '#8A5CC2', CENTRO_FEDERADO: '#2E8B6E', H_T: '#C08A2A', AUTORIDAD: '#6B6E82', PROVEEDOR: '#B04A8C', OTRO: '#6B6E82' };
   var EVENTO = '#D2462F', SDP = '#2B2E63';
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

@@ -124,6 +124,36 @@ public final class Pendientes {
             l.add(item("🎬", "Grabación: " + g.get("titulo"), g.get("cuando") + (String.valueOf(g.get("cierreTexto")).isEmpty() ? "" : " · apúntate hasta el " + g.get("cierreTexto")),
                     "/inicio#grabaciones", "Ver", "info"));
 
+        // Logística: lo que tengo de SDP, mis tareas de planes de trabajo, eventos por cerrar y (Finanzas) gastos de eventos por aprobar
+        LogisticaDao logistica = new LogisticaDao();
+        List<Map<String, Object>> tengo = logistica.queTiene(yo);
+        if (!tengo.isEmpty()) {
+            Map<String, Object> primero = tengo.get(0);
+            List<String> nombres = new ArrayList<>();
+            for (Map<String, Object> it : tengo) nombres.add(String.valueOf(it.get("nombre")));
+            int dias = (Integer) primero.get("dias");
+            l.add(item(String.valueOf(primero.get("icono")), "Tienes " + (tengo.size() == 1 ? nombres.get(0) : tengo.size() + " cosas de SDP: " + String.join(", ", nombres)),
+                    (dias == 0 ? "Desde hoy" : "Desde el " + primero.get("desdeTexto") + (dias >= 7 ? " (" + dias + " días)" : "")) + " · tráelo(s) al próximo ensayo o taller, o anota a quién se lo pasaste",
+                    "/tengo", "Ver", dias >= 14 ? "warn" : "info"));
+        }
+        for (Map<String, Object> t : logistica.misTareas(yo, 3, false))
+            l.add(item("🧰", "Tarea: " + t.get("texto"), t.get("plan") + " · " + (Boolean.TRUE.equals(t.get("vencida")) ? "se pasó el " : "para el ") + t.get("fechaTexto"),
+                    "/tengo", "Ver", Boolean.TRUE.equals(t.get("vencida")) ? "warn" : "info"));
+        if (logistica.tienePermiso(yo, "GESTIONAR_LOGISTICA"))
+            for (Map<String, Object> e : logistica.eventosPorCerrar(yo)) {
+                boolean planificado = "PLANIFICADO".equals(e.get("estado"));
+                int sinVolver = (Integer) e.get("sinVolver");
+                l.add(item("📦", planificado ? "Cierra el evento: " + e.get("nombre") : "Falta devolver " + sinVolver + (sinVolver == 1 ? " cosa" : " cosas") + " de " + e.get("nombre"),
+                        planificado ? "Fue el " + e.get("fechaTexto") + " · márcalo realizado y registra gastos e ingresos para Finanzas"
+                                    : "Marca lo que ya volvió al casillero", "/logistica/evento?id=" + e.get("id"), "Abrir", "warn"));
+            }
+        if (logistica.tienePermiso(yo, "GESTIONAR_CAJA")) {
+            int n = logistica.cuantosPorAprobar();
+            if (n > 0)
+                l.add(item("🧾", n + (n == 1 ? " gasto o ingreso de evento por aprobar" : " gastos e ingresos de eventos por aprobar"), "Los registró Logística · al aprobarlos pasan a la caja",
+                        "/finanzas/caja#por-aprobar", "Revisar", "warn"));
+        }
+
         int resp = new EncargoDao().pendientesDe(yo);
         if (resp > 0)
             l.add(item("✅", resp + (resp == 1 ? " responsabilidad pendiente" : " responsabilidades pendientes"), "Lo que te toca esta semana",

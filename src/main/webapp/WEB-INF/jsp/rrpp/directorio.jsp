@@ -1,10 +1,10 @@
-<c:set var="titulo" value="Directorio"/><c:set var="menu" value="RRPP"/>
+<c:set var="titulo" value="Directorio"/><c:set var="menu" value="${dirGrupo == 'logistica' ? 'Logística' : 'RRPP'}"/>
 <%@ include file="/WEB-INF/jsp/includes/top.jspf" %>
-<section class="hero"><div class="titles"><span class="kicker">Team RRPP · privado</span><h1>Directorio</h1>
-  <p>Ruedas, academias, centros federados, H's y T's y autoridades: con quién hablar, cómo y cuándo fue la última vez.</p></div>
+<section class="hero"><div class="titles"><span class="kicker">Contactos de SDP · RRPP y Logística</span><h1>Directorio</h1>
+  <p>Ruedas, academias, centros federados, H's y T's, autoridades, proveedores y lugares: con quién hablar, cómo y cuándo fue la última vez.</p></div>
   <div class="actions"><a class="btn btn-primary" href="${ctx}/rrpp/contacto${empty cat ? '' : '?cat='.concat(cat)}">+ Contacto</a></div>
   <span class="star"></span></section>
-<c:set var="grupo" value="rrpp"/><c:set var="sub" value="directorio"/><%@ include file="/WEB-INF/jsp/includes/subtabs.jspf" %>
+<c:set var="grupo" value="${dirGrupo}"/><c:set var="sub" value="directorio"/><%@ include file="/WEB-INF/jsp/includes/subtabs.jspf" %>
 
 <nav class="inline" aria-label="Categorías">
   <a class="pill-link${empty cat ? ' on' : ''}" href="${ctx}/rrpp/directorio">Todos</a>

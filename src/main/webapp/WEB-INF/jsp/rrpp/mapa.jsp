@@ -9,7 +9,7 @@
 <div class="card">
   <div class="mapa-leyenda">
     <span><i style="background:#3C68C4"></i>Rueda</span><span><i style="background:#8A5CC2"></i>Academia</span><span><i style="background:#2E8B6E"></i>Centro federado</span>
-    <span><i style="background:#C08A2A"></i>H / T</span><span><i style="background:#6B6E82"></i>Otro</span>
+    <span><i style="background:#C08A2A"></i>H / T</span><span><i style="background:#B04A8C"></i>Proveedor o lugar</span><span><i style="background:#6B6E82"></i>Otro</span>
     <span><i style="background:#D2462F"></i>Evento de esta semana</span><span><i style="background:#2B2E63"></i>SDP</span>
   </div>
   <div id="mapa" class="mapa grande" aria-label="Mapa de contactos y eventos de RRPP"></div>

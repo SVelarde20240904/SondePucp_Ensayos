@@ -41,6 +41,15 @@
       <a class="pill-link${sub == 'archivo' ? ' on' : ''}" href="${ctx}/comunica/archivo">Archivo</a>
     </nav>
   </c:when>
+  <c:when test="${grupo == 'logistica'}">
+    <nav class="inline subtabs" aria-label="Secciones de Logística">
+      <a class="pill-link${sub == 'resumen' ? ' on' : ''}" href="${ctx}/logistica">Resumen</a>
+      <a class="pill-link${sub == 'inventario' ? ' on' : ''}" href="${ctx}/logistica/inventario">Inventario</a>
+      <a class="pill-link${sub == 'eventos' ? ' on' : ''}" href="${ctx}/logistica/eventos">Eventos</a>
+      <a class="pill-link${sub == 'planes' ? ' on' : ''}" href="${ctx}/logistica/planes">Planes de trabajo</a>
+      <a class="pill-link${sub == 'directorio' ? ' on' : ''}" href="${ctx}/rrpp/directorio">Directorio</a>
+    </nav>
+  </c:when>
   <c:when test="${grupo == 'rrpp'}">
     <nav class="inline subtabs" aria-label="Secciones de RRPP">
       <a class="pill-link${sub == 'resumen' ? ' on' : ''}" href="${ctx}/rrpp">Resumen</a>

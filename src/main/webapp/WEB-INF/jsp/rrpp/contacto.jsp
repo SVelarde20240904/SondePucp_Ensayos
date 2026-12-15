@@ -1,18 +1,18 @@
 <c:set var="nuevo" value="${k.nuevo}"/>
-<c:set var="titulo" value="${nuevo ? 'Nuevo contacto' : k.nombre}"/><c:set var="menu" value="RRPP"/>
+<c:set var="titulo" value="${nuevo ? 'Nuevo contacto' : k.nombre}"/><c:set var="menu" value="${dirGrupo == 'logistica' ? 'Logística' : 'RRPP'}"/>
 <%@ include file="/WEB-INF/jsp/includes/top.jspf" %>
 <section class="hero"><div class="titles"><span class="kicker">Directorio${nuevo ? '' : ' · '.concat(k.categoriaTexto)}</span><h1><c:out value="${titulo}"/></h1>
   <c:if test="${not nuevo}"><p><c:out value="${k.persona}"/>${empty k.cargo ? '' : ' · '}<c:out value="${k.cargo}"/> · último contacto: ${k.ultimoTexto}</p></c:if></div>
   <div class="actions"><a class="btn btn-secondary" href="${ctx}/rrpp/directorio?cat=${k.categoria}">← Directorio</a></div>
   <span class="star"></span></section>
-<c:set var="grupo" value="rrpp"/><c:set var="sub" value="directorio"/><%@ include file="/WEB-INF/jsp/includes/subtabs.jspf" %>
+<c:set var="grupo" value="${dirGrupo}"/><c:set var="sub" value="directorio"/><%@ include file="/WEB-INF/jsp/includes/subtabs.jspf" %>
 
 <div class="row top">
   <form class="card grow" method="post" action="${ctx}/rrpp/contacto"><input type="hidden" name="_csrf" value="${sessionScope.csrf}">
     <c:if test="${not nuevo}"><input type="hidden" name="id" value="${k.id}"></c:if>
     <div class="form-row">
       <div class="field"><label for="categoria">Categoría</label><select class="input" id="categoria" name="categoria">
-        <c:forEach var="c" items="${categorias}"><option value="${c}" ${c == k.categoria ? 'selected' : ''}>${c == 'RUEDA' ? 'Rueda' : (c == 'ACADEMIA' ? 'Academia' : (c == 'CENTRO_FEDERADO' ? 'Centro federado' : (c == 'H_T' ? 'H o T' : (c == 'AUTORIDAD' ? 'Autoridad u oficina' : 'Otro'))))}</option></c:forEach></select></div>
+        <c:forEach var="c" items="${categorias}"><option value="${c}" ${c == k.categoria ? 'selected' : ''}>${c == 'RUEDA' ? 'Rueda' : (c == 'ACADEMIA' ? 'Academia' : (c == 'CENTRO_FEDERADO' ? 'Centro federado' : (c == 'H_T' ? 'H o T' : (c == 'AUTORIDAD' ? 'Autoridad u oficina' : (c == 'PROVEEDOR' ? 'Proveedor o lugar' : 'Otro')))))}</option></c:forEach></select></div>
       <div class="field"><label for="nombre">Nombre</label><input class="input" id="nombre" name="nombre" maxlength="120" required value="${fn:escapeXml(k.nombre)}" placeholder="Ej: Bemberé Callao · CF de Ciencias · H-125 · DAES"></div>
     </div>
     <div class="form-row">

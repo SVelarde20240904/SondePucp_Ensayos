@@ -37,6 +37,7 @@ public class CajaDao extends BaseDao {
                     m.put("concepto", rs.getString("concepto")); m.put("monto", rs.getBigDecimal("monto"));
                     m.put("montoTexto", Formato.soles(rs.getBigDecimal("monto")));
                     m.put("proyecto", rs.getString("proyecto")); m.put("registradoPor", rs.getString("nombre"));
+                    m.put("idEvento", entero(rs, "id_evento"));
                     m.put("automatico", false);
                     l.add(m);
                 }
@@ -57,10 +58,15 @@ public class CajaDao extends BaseDao {
     }
 
     public int agregar(LocalDate fecha, String tipo, String categoria, String concepto, BigDecimal monto, String proyecto, int yo) throws SQLException {
+        return agregar(fecha, tipo, categoria, concepto, monto, proyecto, null, yo);
+    }
+
+    /** Con idEvento, el movimiento queda enlazado a ese evento de Logística (y el proyecto lleva su nombre). */
+    public int agregar(LocalDate fecha, String tipo, String categoria, String concepto, BigDecimal monto, String proyecto, Integer idEvento, int yo) throws SQLException {
         try (Connection c = getConnection(); PreparedStatement ps = c.prepareStatement(
-                "INSERT INTO caja_movimiento (fecha, tipo, categoria, concepto, monto, proyecto, registrado_por) VALUES (?,?,?,?,?,?,?)", Statement.RETURN_GENERATED_KEYS)) {
+                "INSERT INTO caja_movimiento (fecha, tipo, categoria, concepto, monto, proyecto, registrado_por, id_evento) VALUES (?,?,?,?,?,?,?,?)", Statement.RETURN_GENERATED_KEYS)) {
             setFecha(ps, 1, fecha); ps.setString(2, tipo); ps.setString(3, categoria); ps.setString(4, concepto);
-            ps.setBigDecimal(5, monto); setTexto(ps, 6, proyecto); ps.setInt(7, yo);
+            ps.setBigDecimal(5, monto); setTexto(ps, 6, proyecto); ps.setInt(7, yo); setEntero(ps, 8, idEvento);
             ps.executeUpdate();
             try (ResultSet rs = ps.getGeneratedKeys()) { rs.next(); return rs.getInt(1); }
         }

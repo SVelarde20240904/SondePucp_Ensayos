@@ -18,7 +18,7 @@ import java.util.*;
  */
 public class RrppDao extends BaseDao {
 
-    public static final List<String> CATEGORIAS = List.of("RUEDA", "ACADEMIA", "CENTRO_FEDERADO", "H_T", "AUTORIDAD", "OTRO");
+    public static final List<String> CATEGORIAS = List.of("RUEDA", "ACADEMIA", "CENTRO_FEDERADO", "H_T", "AUTORIDAD", "PROVEEDOR", "OTRO");
     public static final List<String> ESTADOS_CONTACTO = List.of("SIN_CONTACTAR", "CONTACTADO", "RESPONDIO", "ALIADO");
     public static final List<String> CHECKLIST = List.of("AVISAR", "PUBLICAR", "RECORDAR", "FOTO", "AGRADECER");
     public static final List<String> ESTADOS_VISITA = List.of("BORRADOR", "CONVOCADA", "REALIZADA", "CANCELADA");
@@ -30,7 +30,7 @@ public class RrppDao extends BaseDao {
     public static String categoriaTexto(String c) {
         return switch (c == null ? "" : c) {
             case "RUEDA" -> "Ruedas"; case "ACADEMIA" -> "Academias"; case "CENTRO_FEDERADO" -> "Centros federados";
-            case "H_T" -> "H's y T's"; case "AUTORIDAD" -> "Autoridades y oficinas"; default -> "Otros";
+            case "H_T" -> "H's y T's"; case "AUTORIDAD" -> "Autoridades y oficinas"; case "PROVEEDOR" -> "Proveedores y lugares"; default -> "Otros";
         };
     }
 

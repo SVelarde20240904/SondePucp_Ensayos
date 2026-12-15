@@ -1,0 +1,18 @@
+<%-- Campos de un evento (variable e: null si es nuevo) --%>
+<div class="field"><label for="e-nombre">Nombre</label><input class="input" id="e-nombre" name="nombre" maxlength="120" value="${fn:escapeXml(e.nombre)}" placeholder="Ej: Chocolatada navideña" required></div>
+<div class="form-row">
+  <div class="field"><label for="e-tipo">Tipo</label><select class="input" id="e-tipo" name="tipo">
+    <c:forEach var="k" items="${tipos}"><option value="${k}" ${k == e.tipo ? 'selected' : ''}>${k == 'SOCIAL' ? 'Social' : k == 'BENEFICO' ? 'Benéfico' : k == 'PRESENTACION' ? 'Presentación' : k == 'TALLER_ESPECIAL' ? 'Taller especial' : k == 'INTERNO' ? 'Interno' : 'Otro'}</option></c:forEach></select></div>
+  <div class="field"><label for="e-enc">Encargado(a)</label><select class="input" id="e-enc" name="encargado"><option value="">— Nadie —</option>
+    <c:forEach var="p" items="${equipo}"><option value="${p.id}" ${p.id == (empty e ? yo : e.idEncargado) ? 'selected' : ''}><c:out value="${p.nombre}"/></option></c:forEach></select></div>
+</div>
+<div class="form-row">
+  <div class="field"><label for="e-fecha">Fecha</label><input class="input" type="date" id="e-fecha" name="fecha" value="${empty e ? hoy : e.fecha}" required></div>
+  <div class="field"><label for="e-hora">Hora <span class="muted">(opcional)</span></label><input class="input" type="time" id="e-hora" name="hora" value="${e.horaInput}"></div>
+</div>
+<div class="field"><label for="e-lugar">Lugar <span class="muted">(opcional)</span></label><input class="input" id="e-lugar" name="lugar" maxlength="200" value="${fn:escapeXml(e.lugar)}" placeholder="Ej: Albergue en Pachacámac"></div>
+<div class="form-row">
+  <div class="field"><label for="e-pres">Presupuesto de gastos (S/)</label><input class="input" id="e-pres" name="presupuesto" inputmode="decimal" value="${e.presupuesto}" placeholder="Ej: 300"></div>
+  <div class="field"><label for="e-meta">Ingreso esperado (S/)</label><input class="input" id="e-meta" name="metaIngreso" inputmode="decimal" value="${e.metaIngreso}" placeholder="Ej: 0 si no se cobra"></div>
+</div>
+<div class="field"><label for="e-desc">Descripción <span class="muted">(opcional)</span></label><textarea class="input" id="e-desc" name="descripcion" rows="3" maxlength="3000" placeholder="Qué se hace, a quién va dirigido, qué se necesita…"><c:out value="${e.descripcion}"/></textarea></div>

@@ -333,6 +333,11 @@ public class ArranqueDao extends BaseDao {
                 }
                 hecho.add("RRPP fase 2: agenda de casino de Lima y mapa");
             }
+            // Logística (roles 18-20): inventario con quién tiene cada cosa, eventos enlazados a la caja, planes de trabajo y el directorio
+            if (existeTabla(c, "caja_movimiento") && existeTabla(c, "rrpp_contacto") && !existeTabla(c, "log_evento")) {
+                migrarLogistica(c);
+                hecho.add("módulo Logística (inventario, eventos enlazados a Finanzas, planes de trabajo y directorio compartido)");
+            }
             // Nadie puede figurar dos veces con la misma función en un taller (pasaba al sumarse como "adicional" siendo del plan).
             // Se queda la fila del plan (o la más antigua) y hereda la asistencia/nivel de la repetida si le faltaba.
             try (Statement st = c.createStatement()) {
@@ -620,6 +625,98 @@ public class ArranqueDao extends BaseDao {
             // ciclo por defecto (se cambia en RRPP → Externos): publicar el sábado; el Form cierra cuando se envía a la DAES, a más tardar el lunes
             st.executeUpdate("INSERT IGNORE INTO config (clave, valor) VALUES ('rrpp.ext.dia_publicar','6'),('rrpp.ext.dia_limite','1')," +
                              "('rrpp.ext.encargado',''),('rrpp.meta_visitas','1')");
+        }
+    }
+
+    /** Módulo Logística (roles 18-20). */
+    private static void migrarLogistica(Connection c) throws SQLException {
+        String UTF = " ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+        try (Statement st = c.createStatement()) {
+            st.executeUpdate("INSERT IGNORE INTO rol_sistema (id_rol, codigo, nombre) VALUES (18,'EQUIPO_LOGISTICA','Equipo de Logística')," +
+                             "(19,'MODERADOR_LOGISTICA','Moderador de Logística'),(20,'ADMIN_LOGISTICA','Admin de Logística')");
+            st.executeUpdate("ALTER TABLE permiso MODIFY seccion ENUM('MI_ESPACIO','ENSAYOS','TALLERES','LOGISTICA','FINANZAS','COMUNICA','RRPP','ADMINISTRACION') NOT NULL");
+            st.executeUpdate("INSERT IGNORE INTO permiso (id_permiso, codigo, descripcion, seccion) SELECT COALESCE(MAX(id_permiso),0)+1, " +
+                             "'GESTIONAR_LOGISTICA', 'Entrar a Logística: inventario, eventos, planes de trabajo y directorio de contactos', 'LOGISTICA' FROM permiso");
+            st.executeUpdate("INSERT IGNORE INTO permiso (id_permiso, codigo, descripcion, seccion) SELECT COALESCE(MAX(id_permiso),0)+1, " +
+                             "'MODERAR_LOGISTICA', 'Dar de baja o borrar cosas del inventario, eventos y planes de trabajo', 'LOGISTICA' FROM permiso");
+            // lo básico de cualquier miembro
+            st.executeUpdate("INSERT IGNORE INTO rol_permiso (id_rol, id_permiso) SELECT r.id_rol, rp.id_permiso FROM rol_permiso rp " +
+                             "JOIN (SELECT 18 AS id_rol UNION SELECT 19 UNION SELECT 20) r WHERE rp.id_rol=1");
+            st.executeUpdate("INSERT IGNORE INTO rol_permiso (id_rol, id_permiso) SELECT r.id_rol, p.id_permiso FROM permiso p " +
+                             "JOIN (SELECT 3 AS id_rol UNION SELECT 18 UNION SELECT 19 UNION SELECT 20) r WHERE p.codigo='GESTIONAR_LOGISTICA'");
+            st.executeUpdate("INSERT IGNORE INTO rol_permiso (id_rol, id_permiso) SELECT r.id_rol, p.id_permiso FROM permiso p " +
+                             "JOIN (SELECT 3 AS id_rol UNION SELECT 19 UNION SELECT 20) r WHERE p.codigo='MODERAR_LOGISTICA'");
+            st.executeUpdate("INSERT IGNORE INTO rol_permiso (id_rol, id_permiso) SELECT r.id_rol, p.id_permiso FROM permiso p " +
+                             "JOIN (SELECT 19 AS id_rol UNION SELECT 20) r WHERE p.codigo='CREAR_ENCUESTAS'");
+            st.executeUpdate("INSERT IGNORE INTO miembro_rol (id_miembro, id_rol) SELECT mt.id_miembro, 18 FROM miembro_team mt " +
+                             "JOIN team t ON t.id_team=mt.id_team WHERE t.codigo='LOGISTICA'");
+            st.executeUpdate("INSERT IGNORE INTO tipo_encargo (nombre, activo, id_team) SELECT x.n, 1, t.id_team FROM team t JOIN (" +
+                             "SELECT 'Llevarse el parlante y los cables' n UNION SELECT 'Revisar el inventario del casillero' " +
+                             "UNION SELECT 'Compras para el evento') x WHERE t.codigo='LOGISTICA'");
+
+            // el directorio de contactos se comparte con Logística: proveedores y lugares (sonido, local, comida, imprenta...)
+            st.executeUpdate("ALTER TABLE rrpp_contacto MODIFY categoria ENUM('RUEDA','ACADEMIA','CENTRO_FEDERADO','H_T','AUTORIDAD','PROVEEDOR','OTRO') NOT NULL");
+
+            // ---------- eventos de SDP (chocolatada, aniversario, presentaciones...) ----------
+            st.executeUpdate("CREATE TABLE IF NOT EXISTS log_evento (id INT AUTO_INCREMENT PRIMARY KEY, nombre VARCHAR(120) NOT NULL, " +
+                             "tipo ENUM('SOCIAL','BENEFICO','PRESENTACION','TALLER_ESPECIAL','INTERNO','OTRO') NOT NULL DEFAULT 'SOCIAL', " +
+                             "fecha DATE NOT NULL, hora TIME NULL, lugar VARCHAR(200) NULL, descripcion TEXT NULL, " +
+                             "estado ENUM('PLANIFICADO','REALIZADO','CANCELADO') NOT NULL DEFAULT 'PLANIFICADO', id_encargado INT NULL, " +
+                             "presupuesto DECIMAL(9,2) NULL, meta_ingreso DECIMAL(9,2) NULL, creado_por INT NULL, " +
+                             "fecha_creacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY ix_lev_fecha (fecha), " +
+                             "CONSTRAINT fk_lev_enc FOREIGN KEY (id_encargado) REFERENCES miembro(id_miembro) ON DELETE SET NULL, " +
+                             "CONSTRAINT fk_lev_crea FOREIGN KEY (creado_por) REFERENCES miembro(id_miembro) ON DELETE SET NULL)" + UTF);
+            // la caja sabe de qué evento es cada movimiento
+            if (!existeColumna(c, "caja_movimiento", "id_evento"))
+                st.executeUpdate("ALTER TABLE caja_movimiento ADD id_evento INT NULL, ADD CONSTRAINT fk_caja_ev FOREIGN KEY (id_evento) REFERENCES log_evento(id) ON DELETE SET NULL");
+            // gastos e ingresos que registra Logística y aprueba Finanzas (al aprobarse pasan a la caja)
+            st.executeUpdate("CREATE TABLE IF NOT EXISTS log_evento_mov (id INT AUTO_INCREMENT PRIMARY KEY, id_evento INT NOT NULL, " +
+                             "tipo ENUM('GASTO','INGRESO') NOT NULL, fecha DATE NOT NULL, categoria VARCHAR(40) NOT NULL, concepto VARCHAR(200) NOT NULL, " +
+                             "monto DECIMAL(9,2) NOT NULL, pagado_por VARCHAR(80) NULL, comprobante VARCHAR(500) NULL, " +
+                             "estado ENUM('PENDIENTE','APROBADO','RECHAZADO') NOT NULL DEFAULT 'PENDIENTE', nota_revision VARCHAR(200) NULL, " +
+                             "id_caja INT NULL, registrado_por INT NULL, fecha_registro DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, " +
+                             "revisado_por INT NULL, fecha_revision DATETIME NULL, KEY ix_lem_estado (estado), " +
+                             "CONSTRAINT fk_lem_ev FOREIGN KEY (id_evento) REFERENCES log_evento(id) ON DELETE CASCADE, " +
+                             "CONSTRAINT fk_lem_caja FOREIGN KEY (id_caja) REFERENCES caja_movimiento(id) ON DELETE SET NULL, " +
+                             "CONSTRAINT fk_lem_reg FOREIGN KEY (registrado_por) REFERENCES miembro(id_miembro) ON DELETE SET NULL, " +
+                             "CONSTRAINT fk_lem_rev FOREIGN KEY (revisado_por) REFERENCES miembro(id_miembro) ON DELETE SET NULL)" + UTF);
+
+            // ---------- inventario: cada cosa, dónde se guarda y quién la tiene ahora ----------
+            st.executeUpdate("CREATE TABLE IF NOT EXISTS log_item (id INT AUTO_INCREMENT PRIMARY KEY, nombre VARCHAR(100) NOT NULL, " +
+                             "categoria ENUM('SONIDO','CABLES','DECORACION','VESTUARIO','MERCH','COCINA','PAPELERIA','LIMPIEZA','OTROS') NOT NULL DEFAULT 'OTROS', " +
+                             "cantidad SMALLINT NOT NULL DEFAULT 1, ubicacion VARCHAR(100) NULL, " +
+                             "estado ENUM('BUENO','REGULAR','MALOGRADO','PERDIDO','DE_BAJA') NOT NULL DEFAULT 'BUENO', " +
+                             "id_custodio INT NULL, custodio_desde DATETIME NULL, se_lleva TINYINT(1) NOT NULL DEFAULT 0, " +
+                             "valor DECIMAL(8,2) NULL, notas VARCHAR(500) NULL, creado_por INT NULL, fecha_creacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, " +
+                             "CONSTRAINT fk_li_cust FOREIGN KEY (id_custodio) REFERENCES miembro(id_miembro) ON DELETE SET NULL, " +
+                             "CONSTRAINT fk_li_crea FOREIGN KEY (creado_por) REFERENCES miembro(id_miembro) ON DELETE SET NULL)" + UTF);
+            st.executeUpdate("CREATE TABLE IF NOT EXISTS log_item_mov (id INT AUTO_INCREMENT PRIMARY KEY, id_item INT NOT NULL, " +
+                             "fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, " +
+                             "tipo ENUM('ALTA','SE_LLEVA','DEVUELVE','A_EVENTO','VUELVE_EVENTO','ESTADO','CANTIDAD','BAJA') NOT NULL, " +
+                             "id_miembro INT NULL, id_evento INT NULL, detalle VARCHAR(300) NULL, registrado_por INT NULL, KEY ix_lim_item (id_item, fecha), " +
+                             "CONSTRAINT fk_lim_item FOREIGN KEY (id_item) REFERENCES log_item(id) ON DELETE CASCADE, " +
+                             "CONSTRAINT fk_lim_m FOREIGN KEY (id_miembro) REFERENCES miembro(id_miembro) ON DELETE SET NULL, " +
+                             "CONSTRAINT fk_lim_ev FOREIGN KEY (id_evento) REFERENCES log_evento(id) ON DELETE SET NULL, " +
+                             "CONSTRAINT fk_lim_reg FOREIGN KEY (registrado_por) REFERENCES miembro(id_miembro) ON DELETE SET NULL)" + UTF);
+            // lo que salió del casillero para un evento (y si ya volvió)
+            st.executeUpdate("CREATE TABLE IF NOT EXISTS log_evento_item (id_evento INT NOT NULL, id_item INT NOT NULL, cantidad SMALLINT NOT NULL DEFAULT 1, " +
+                             "devuelto TINYINT(1) NOT NULL DEFAULT 0, nota VARCHAR(200) NULL, PRIMARY KEY (id_evento, id_item), " +
+                             "CONSTRAINT fk_lei_ev FOREIGN KEY (id_evento) REFERENCES log_evento(id) ON DELETE CASCADE, " +
+                             "CONSTRAINT fk_lei_item FOREIGN KEY (id_item) REFERENCES log_item(id) ON DELETE CASCADE)" + UTF);
+
+            // ---------- planes de trabajo con sus tareas ----------
+            st.executeUpdate("CREATE TABLE IF NOT EXISTS log_plan (id INT AUTO_INCREMENT PRIMARY KEY, titulo VARCHAR(120) NOT NULL, descripcion TEXT NULL, " +
+                             "id_evento INT NULL, fecha_limite DATE NULL, estado ENUM('ACTIVO','TERMINADO','ARCHIVADO') NOT NULL DEFAULT 'ACTIVO', " +
+                             "id_responsable INT NULL, creado_por INT NULL, fecha_creacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, " +
+                             "CONSTRAINT fk_lp_ev FOREIGN KEY (id_evento) REFERENCES log_evento(id) ON DELETE SET NULL, " +
+                             "CONSTRAINT fk_lp_resp FOREIGN KEY (id_responsable) REFERENCES miembro(id_miembro) ON DELETE SET NULL, " +
+                             "CONSTRAINT fk_lp_crea FOREIGN KEY (creado_por) REFERENCES miembro(id_miembro) ON DELETE SET NULL)" + UTF);
+            st.executeUpdate("CREATE TABLE IF NOT EXISTS log_tarea (id INT AUTO_INCREMENT PRIMARY KEY, id_plan INT NOT NULL, texto VARCHAR(200) NOT NULL, " +
+                             "id_responsable INT NULL, fecha_limite DATE NULL, hecha TINYINT(1) NOT NULL DEFAULT 0, hecha_por INT NULL, fecha_hecha DATETIME NULL, " +
+                             "orden SMALLINT NOT NULL DEFAULT 0, KEY ix_lt_resp (id_responsable, hecha), " +
+                             "CONSTRAINT fk_lt_plan FOREIGN KEY (id_plan) REFERENCES log_plan(id) ON DELETE CASCADE, " +
+                             "CONSTRAINT fk_lt_resp FOREIGN KEY (id_responsable) REFERENCES miembro(id_miembro) ON DELETE SET NULL, " +
+                             "CONSTRAINT fk_lt_hecha FOREIGN KEY (hecha_por) REFERENCES miembro(id_miembro) ON DELETE SET NULL)" + UTF);
         }
     }
 

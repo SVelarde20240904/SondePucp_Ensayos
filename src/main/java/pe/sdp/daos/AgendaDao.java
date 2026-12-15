@@ -149,6 +149,10 @@ public class AgendaDao extends BaseDao {
         return (d.getDayOfMonth() - 1) / 7 + 1 == semanaMes;
     }
 
+    private static boolean existe(Connection c, String tabla) throws SQLException {
+        try (ResultSet rs = c.getMetaData().getTables(c.getCatalog(), null, tabla, null)) { return rs.next(); }
+    }
+
     private static Map<String, Object> ocurrencia(LocalDate f, LocalTime hi, LocalTime hf, String nombre, String lugar, boolean sdp, String origen,
                                                   Integer id, String url, BigDecimal lat, BigDecimal lng) {
         Map<String, Object> m = new LinkedHashMap<>();
@@ -220,6 +224,17 @@ public class AgendaDao extends BaseDao {
                                 "Visita", rs.getInt("id"), "/visitas", rs.getBigDecimal("lat"), rs.getBigDecimal("lng")));
                 }
             }
+            // eventos de SDP (Logística): chocolatada, aniversario, presentaciones...
+            if (existe(c, "log_evento"))
+                try (PreparedStatement ps = c.prepareStatement("SELECT id, nombre, fecha, hora, lugar FROM log_evento " +
+                        "WHERE estado IN ('PLANIFICADO','REALIZADO') AND fecha BETWEEN ? AND ?")) {
+                    setFecha(ps, 1, desde); setFecha(ps, 2, hasta);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        while (rs.next())
+                            l.add(ocurrencia(fecha(rs, "fecha"), hora(rs, "hora"), null, rs.getString("nombre") + " (SDP)", rs.getString("lugar"), true,
+                                    "Evento", rs.getInt("id"), null, plat, plng));
+                    }
+                }
         }
         l.sort(Comparator.comparing((Map<String, Object> m) -> (LocalDate) m.get("fecha"))
                 .thenComparing(m -> (LocalTime) m.get("horaInicio"), Comparator.nullsLast(Comparator.naturalOrder())));
@@ -267,7 +282,7 @@ public class AgendaDao extends BaseDao {
         List<Map<String, Object>> l = new ArrayList<>();
         try (Connection c = getConnection(); Statement st = c.createStatement(); ResultSet rs = st.executeQuery(
                 "SELECT id, nombre, categoria, ubicacion, horario, link_mapa, lat, lng, instagram, estado FROM rrpp_contacto " +
-                "ORDER BY FIELD(categoria,'RUEDA','ACADEMIA','CENTRO_FEDERADO','H_T','AUTORIDAD','OTRO'), nombre")) {
+                "ORDER BY FIELD(categoria,'RUEDA','ACADEMIA','CENTRO_FEDERADO','H_T','AUTORIDAD','PROVEEDOR','OTRO'), nombre")) {
             while (rs.next()) {
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("id", rs.getInt("id")); m.put("nombre", rs.getString("nombre"));

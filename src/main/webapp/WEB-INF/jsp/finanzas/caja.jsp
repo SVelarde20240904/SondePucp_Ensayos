@@ -5,6 +5,24 @@
   <span class="star"></span></section>
 <c:set var="grupo" value="finanzas"/><c:set var="sub" value="caja"/><%@ include file="/WEB-INF/jsp/includes/subtabs.jspf" %>
 
+<c:if test="${not empty porAprobarEv and perm.contains('GESTIONAR_CAJA')}">
+<div class="card" id="por-aprobar"><h2>📦 Gastos e ingresos de eventos por aprobar</h2>
+  <p>Los registró Logística. Al aprobarlos pasan a la caja, enlazados a su evento.</p>
+  <div class="scroll-x"><table class="table"><thead><tr><th>Evento</th><th>Concepto</th><th class="r">Monto</th><th></th></tr></thead><tbody>
+    <c:forEach var="x" items="${porAprobarEv}">
+      <tr><td><a href="${ctx}/logistica/evento?id=${x.idEvento}#plata"><b><c:out value="${x.evento}"/></b></a><small>${x.fechaTexto} · <c:out value="${x.registrador}"/></small></td>
+        <td><c:out value="${x.concepto}"/><small><c:out value="${x.categoria}"/><c:if test="${not empty x.pagadoPor}"> · ${x.tipo == 'GASTO' ? 'pagó' : 'recibió'} <c:out value="${x.pagadoPor}"/></c:if>
+          <c:if test="${not empty x.comprobante}"> · <a href="${fn:escapeXml(x.comprobante)}" target="_blank" rel="noopener noreferrer">comprobante ↗</a></c:if></small></td>
+        <td class="r"><b class="${x.tipo == 'INGRESO' ? 'c-verde' : 'c-rojo'}">${x.tipo == 'INGRESO' ? '+' : '−'} S/ ${x.montoTexto}</b></td>
+        <td class="r"><form method="post" action="${ctx}/finanzas/caja" class="inline aprobar-ev"><input type="hidden" name="_csrf" value="${sessionScope.csrf}"><input type="hidden" name="idEvMov" value="${x.id}">
+          <button class="btn btn-primary btn-sm" name="action" value="aprobarEv">✓ Aprobar</button>
+          <input class="input input-sm" name="nota" maxlength="200" placeholder="Motivo si rechazas" aria-label="Motivo del rechazo">
+          <button class="btn btn-ghost btn-sm" name="action" value="rechazarEv">Rechazar</button></form></td></tr>
+    </c:forEach>
+  </tbody></table></div>
+</div>
+</c:if>
+
 <div class="grid-4">
   <div class="card stat"><b class="c-primary">S/ ${saldo}</b><span>en caja hoy · empezó con S/ ${saldoInicial} el ${desdeTexto}</span></div>
   <div class="card stat"><b class="c-verde">S/ ${ingresos}</b><span>ingresos desde el ${desdeTexto}</span></div>
@@ -34,7 +52,7 @@
       <c:when test="${empty proyectos}"><p class="empty">Todavía no hay movimientos con proyecto. Al registrar uno, ponle el nombre del evento (ej. “Aniversario taller SDP”).</p></c:when>
       <c:otherwise>
       <table class="table"><thead><tr><th>Proyecto</th><th class="r">Ingresos</th><th class="r">Gastos</th><th class="r">Neto</th></tr></thead><tbody>
-        <c:forEach var="p" items="${proyectos}"><tr><td><b><c:out value="${p.nombre}"/></b></td><td class="r">S/ ${p.in}</td><td class="r">S/ ${p.out}</td>
+        <c:forEach var="p" items="${proyectos}"><tr><td><c:choose><c:when test="${not empty p.idEvento and (perm.contains('GESTIONAR_LOGISTICA'))}"><a href="${ctx}/logistica/evento?id=${p.idEvento}"><b><c:out value="${p.nombre}"/></b></a></c:when><c:otherwise><b><c:out value="${p.nombre}"/></b></c:otherwise></c:choose><c:if test="${not empty p.idEvento}"> <span class="tag info">evento</span></c:if></td><td class="r">S/ ${p.in}</td><td class="r">S/ ${p.out}</td>
           <td class="r"><b class="${p.negativo == 'true' ? 'c-rojo' : 'c-verde'}">S/ ${p.neto}</b></td></tr></c:forEach>
       </tbody></table></c:otherwise>
     </c:choose>
@@ -64,7 +82,11 @@
       <div class="field"><label>Concepto</label><input class="input" name="concepto" maxlength="200" placeholder="Ej: Torta del aniversario" required></div>
       <div class="field"><label>Categoría</label><input class="input" name="categoria" list="cats" maxlength="40" placeholder="Ej: Eventos">
         <datalist id="cats"><c:forEach var="k" items="${catGasto}"><option value="${k}"></c:forEach><c:forEach var="k" items="${catIngreso}"><option value="${k}"></c:forEach></datalist></div>
-      <div class="field"><label>Proyecto o evento <span class="muted">(opcional)</span></label><input class="input" name="proyecto" list="proys" maxlength="80" placeholder="Ej: Aniversario taller SDP">
+      <c:if test="${not empty eventosCortos}"><div class="field"><label for="c-evento">Evento de Logística <span class="muted">(opcional)</span></label>
+        <select class="input" id="c-evento" name="evento"><option value="">— Ninguno —</option>
+          <c:forEach var="e" items="${eventosCortos}"><option value="${e.id}"><c:out value="${e.nombre}"/></option></c:forEach></select>
+        <small class="muted">Queda enlazado al evento y sale en su balance.</small></div></c:if>
+      <div class="field"><label>Proyecto <span class="muted">(opcional, si no es un evento)</span></label><input class="input" name="proyecto" list="proys" maxlength="80" placeholder="Ej: Aniversario taller SDP">
         <datalist id="proys"><c:forEach var="k" items="${proyectosUsados}"><option value="<c:out value='${k}'/>"></c:forEach></datalist></div>
       <div><button class="btn btn-primary">Registrar</button></div>
     </form>
