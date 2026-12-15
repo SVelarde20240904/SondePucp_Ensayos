@@ -20,7 +20,7 @@ CUOTAS_WEB_DESDE = 11          # noviembre: desde aquí las cuotas las suma la w
 REGLAS = [
     ("bocadito", ("Talleres", "Primer taller 2026-2")),
     ("aniversario", ("Eventos", "Aniversario taller SDP")), ("torta", ("Eventos", "Aniversario taller SDP")),
-    ("bautizo", ("Eventos", "Bautizo")), ("casillero", ("Casillero", None)), ("micro", ("Equipos", None)),
+    ("bautizo", ("Eventos", "Bautizo")), ("chocolatada", ("Eventos", "Chocolatada")), ("casillero", ("Casillero", None)), ("micro", ("Equipos", None)),
     ("taxi", ("Movilidad", None)), ("almuerzo", ("Comida", None)), ("pines", ("Materiales y merch", None)),
     ("cinta", ("Materiales y merch", None)), ("taller", ("Talleres", None)),
 ]
