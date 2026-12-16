@@ -849,3 +849,23 @@ a.cal-it:hover { background: var(--primary-soft); }
   .cal-mas { opacity: 1; }
   .cal-it { white-space: normal; font-size: 13px; }
 }
+
+/* Cumpleaños: vista "Todo el año" */
+.cum-buscar { margin-top: 10px; max-width: 360px; }
+.cum-anio { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 16px 0; }
+@media (min-width: 720px) { .cum-anio { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .cum-anio { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.cum-mes { margin: 0; }
+.cum-mes.actual { box-shadow: inset 0 0 0 2px var(--accent); }
+.cum-mes-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.cum-mes-head h2 { margin: 0; } .cum-mes-head h2 a { color: inherit; text-decoration: none; } .cum-mes-head h2 a:hover { text-decoration: underline; }
+.cum-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cum-item { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px; background: var(--bg); }
+.cum-item.pasado { opacity: .6; }
+.cum-item.hoy { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); opacity: 1; }
+.cum-dia { display: flex; flex-direction: column; align-items: center; min-width: 36px; line-height: 1.1; }
+.cum-dia b { font-size: 18px; } .cum-dia small { font-size: 11px; color: var(--text-2); }
+.cum-quien { flex: 1; min-width: 0; }
+.cum-quien b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cum-quien a { color: inherit; } .cum-quien small { display: block; color: var(--text-2); font-size: 12px; }
+.cum-item[hidden], .cum-mes[hidden] { display: none; }

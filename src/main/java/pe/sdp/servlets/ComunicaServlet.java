@@ -86,6 +86,18 @@ public class ComunicaServlet extends BaseServlet {
                 }
                 case "/cumpleanos" -> {
                     dao.generar();
+                    if ("anio".equals(texto(req, "vista"))) {
+                        int anio = hoy().getYear();
+                        try { if (texto(req, "a") != null) anio = Math.max(2000, Math.min(2100, Integer.parseInt(texto(req, "a")))); } catch (NumberFormatException ignored) { }
+                        Map<String, Object> todo = dao.cumpleanosDelAnio(anio);
+                        req.setAttribute("meses", todo.get("meses"));
+                        req.setAttribute("sinFecha", todo.get("sinFecha"));
+                        req.setAttribute("total", todo.get("total"));
+                        req.setAttribute("anio", anio);
+                        req.setAttribute("esAnioActual", anio == hoy().getYear());
+                        vista(req, resp, "comunica/cumpleanos-anio");
+                        return;
+                    }
                     YearMonth ym = YearMonth.from(hoy());
                     try { if (texto(req, "m") != null) ym = YearMonth.parse(texto(req, "m")); } catch (Exception ignored) { }
                     List<Map<String, Object>> saludos = dao.saludosDelMes(ym);

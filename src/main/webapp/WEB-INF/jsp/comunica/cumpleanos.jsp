@@ -10,10 +10,11 @@
     <div class="sec-head"><h2>${mesTexto}</h2>
       <div class="inline"><a class="btn btn-ghost btn-sm" href="${ctx}/comunica/cumpleanos?m=${mesAnterior}">← Anterior</a>
         <c:if test="${not esMesActual}"><a class="btn btn-ghost btn-sm" href="${ctx}/comunica/cumpleanos">Este mes</a></c:if>
-        <a class="btn btn-ghost btn-sm" href="${ctx}/comunica/cumpleanos?m=${mesSiguiente}">Siguiente →</a></div></div>
+        <a class="btn btn-ghost btn-sm" href="${ctx}/comunica/cumpleanos?m=${mesSiguiente}">Siguiente →</a>
+        <a class="btn btn-secondary btn-sm" href="${ctx}/comunica/cumpleanos?vista=anio&a=${anio}">📅 Todo el año</a></div></div>
     <p class="muted small">${fn:length(saludos)} cumpleaños · ${publicados} publicados</p>
     <c:choose>
-      <c:when test="${empty saludos}"><p class="empty">No hay cumpleaños registrados este mes (o el mes todavía no se generó: los saludos se crean con un mes de anticipación).</p></c:when>
+      <c:when test="${empty saludos}"><p class="empty">No hay cumpleaños registrados este mes (o el mes todavía no se generó: los saludos se crean con un mes de anticipación). Para ver los cumpleaños de cualquier mes, entra a <a href="${ctx}/comunica/cumpleanos?vista=anio&a=${anio}">Todo el año</a>.</p></c:when>
       <c:otherwise>
         <div class="scroll-x"><table class="table saludos"><thead><tr><th>Fecha</th><th>Cumpleañero(a)</th><th>Responsable</th><th>Estado</th><th></th></tr></thead><tbody>
           <c:forEach var="s" items="${saludos}">

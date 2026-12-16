@@ -206,6 +206,72 @@ public class ComunicaDao extends BaseDao {
         return l;
     }
 
+    /**
+     * Vista "Todo el año": los cumpleaños de los miembros activos sacados de su fecha de nacimiento (no del rol de
+     * saludos, que solo se genera con un mes de anticipación), agrupados por mes. Si ya existe el saludo, va su estado.
+     * Devuelve {"meses": [12 × {mes, mesTexto, actual, items}], "sinFecha": [...], "total": n}.
+     */
+    public Map<String, Object> cumpleanosDelAnio(int anio) throws SQLException {
+        LocalDate h = hoy();
+        List<List<Map<String, Object>>> porMes = new ArrayList<>();
+        for (int i = 0; i < 12; i++) porMes.add(new ArrayList<>());
+        List<Map<String, Object>> sinFecha = new ArrayList<>();
+        int total = 0;
+        try (Connection c = getConnection(); PreparedStatement ps = c.prepareStatement(
+                "SELECT m.id_miembro, m.nombre, m.apodo, m.fecha_nacimiento, s.id AS id_saludo, s.estado AS estado_saludo, r.nombre AS responsable " +
+                "FROM miembro m LEFT JOIN com_saludo s ON s.id_miembro=m.id_miembro AND s.anio=? LEFT JOIN miembro r ON r.id_miembro=s.id_responsable " +
+                "WHERE m.estado='ACTIVO' ORDER BY m.nombre")) {
+            ps.setInt(1, anio);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    String nombre = rs.getString("nombre"), apodo = rs.getString("apodo");
+                    m.put("idMiembro", rs.getInt("id_miembro"));
+                    m.put("nombre", nombre);
+                    m.put("apodo", apodo);
+                    m.put("iniciales", Formato.iniciales(nombre));
+                    LocalDate n = fecha(rs, "fecha_nacimiento");
+                    if (n == null) { sinFecha.add(m); continue; }
+                    LocalDate f = cumpleEn(n, anio);
+                    long dias = ChronoUnit.DAYS.between(h, f);
+                    m.put("fecha", f);
+                    m.put("dia", f.getDayOfMonth());
+                    m.put("diaSemana", Formato.capital(f.getDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT, Formato.ES)));
+                    m.put("hoy", dias == 0);
+                    m.put("pasado", dias < 0);
+                    m.put("cuando", dias == 0 ? "¡Hoy!" : dias == 1 ? "Mañana" : dias > 1 && dias <= 30 ? "En " + dias + " días" : "");
+                    m.put("cumpleAnios", anio - n.getYear());
+                    Integer idSaludo = entero(rs, "id_saludo");
+                    m.put("idSaludo", idSaludo);
+                    String est = rs.getString("estado_saludo");
+                    m.put("estadoSaludo", est);
+                    m.put("estadoTexto", est == null ? null : estadoSaludoTexto(est));
+                    m.put("tono", est == null ? "" : switch (est) { case "PUBLICADO" -> "ok"; case "OMITIDO" -> "neutral"; case "PENDIENTE" -> "warn"; default -> "info"; });
+                    m.put("responsable", rs.getString("responsable"));
+                    porMes.get(f.getMonthValue() - 1).add(m);
+                    total++;
+                }
+            }
+        }
+        List<Map<String, Object>> meses = new ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            List<Map<String, Object>> items = porMes.get(i);
+            items.sort(Comparator.comparing((Map<String, Object> x) -> (LocalDate) x.get("fecha")).thenComparing(x -> (String) x.get("nombre")));
+            YearMonth ym = YearMonth.of(anio, i + 1);
+            Map<String, Object> mes = new LinkedHashMap<>();
+            mes.put("mes", ym.toString());
+            mes.put("mesTexto", Formato.capital(ym.getMonth().getDisplayName(java.time.format.TextStyle.FULL, Formato.ES)));
+            mes.put("actual", ym.equals(YearMonth.from(h)));
+            mes.put("items", items);
+            meses.add(mes);
+        }
+        Map<String, Object> r = new LinkedHashMap<>();
+        r.put("meses", meses);
+        r.put("sinFecha", sinFecha);
+        r.put("total", total);
+        return r;
+    }
+
     public void guardarSaludo(int id, String texto, String linkVideo, String publicadoEn, String estado, int yo) throws SQLException {
         try (Connection c = getConnection(); PreparedStatement ps = c.prepareStatement(
                 "UPDATE com_saludo SET texto=?, link_video=?, publicado_en=?, estado=?, actualizado_por=?, fecha_actualizacion=NOW(), " +
