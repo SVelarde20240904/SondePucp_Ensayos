@@ -208,9 +208,10 @@ public class ComunicaDao extends BaseDao {
 
     public void guardarSaludo(int id, String texto, String linkVideo, String publicadoEn, String estado, int yo) throws SQLException {
         try (Connection c = getConnection(); PreparedStatement ps = c.prepareStatement(
-                "UPDATE com_saludo SET texto=?, link_video=?, publicado_en=?, estado=?, actualizado_por=?, fecha_actualizacion=NOW() WHERE id=?")) {
+                "UPDATE com_saludo SET texto=?, link_video=?, publicado_en=?, estado=?, actualizado_por=?, fecha_actualizacion=NOW(), " +
+                "fecha_publicado = IF(?='PUBLICADO', COALESCE(fecha_publicado, CURDATE()), NULL) WHERE id=?")) {
             setTexto(ps, 1, texto); setTexto(ps, 2, linkVideo); setTexto(ps, 3, publicadoEn); ps.setString(4, estado);
-            ps.setInt(5, yo); ps.setInt(6, id); ps.executeUpdate();
+            ps.setInt(5, yo); ps.setString(6, estado); ps.setInt(7, id); ps.executeUpdate();
         }
     }
 
@@ -287,6 +288,12 @@ public class ComunicaDao extends BaseDao {
         m.put("miVoto", rs.getInt("mi_voto") > 0);
         m.put("tareas", rs.getInt("tareas"));
         m.put("tareasHechas", rs.getInt("tareas_hechas"));
+        // fase 3: de qué taller o evento son las fotos, y los números de la publicación (se anotan a mano)
+        m.put("idTaller", entero(rs, "id_taller")); m.put("idEvento", entero(rs, "id_evento"));
+        for (String k : List.of("vistas", "likes", "comentarios", "compartidos", "guardados")) m.put("m" + Character.toUpperCase(k.charAt(0)) + k.substring(1), entero(rs, "m_" + k));
+        LocalDate mf = fecha(rs, "metricas_fecha");
+        m.put("metricasFechaTexto", mf == null ? null : Formato.ddmmyyyy(mf));
+        m.put("fechaPublicacionIso", fp == null ? "" : fp.toString());
         return m;
     }
 

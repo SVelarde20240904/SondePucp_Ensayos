@@ -1,6 +1,6 @@
 <c:set var="titulo" value="${m.nombre}"/><c:set var="menu" value="Fichas de miembros"/>
 <%@ include file="/WEB-INF/jsp/includes/top.jspf" %>
-<section class="hero"><div class="titles"><span class="kicker">Ensayos › Fichas de miembros</span><h1><c:out value="${m.nombre}"/><c:if test="${m.tieneApodo}"> <span class="muted" style="font-size:.6em">“<c:out value="${m.apodo}"/>”</span></c:if></h1>
+<section class="hero"><div class="titles"><span class="kicker">Ensayos › Fichas de miembros</span><h1><c:out value="${m.nombre}"/><c:if test="${m.tieneApodo}"> <span class="muted" style="font-size:.6em">“<c:out value="${m.apodo}"/>”</span></c:if> <span class="tag ${m.niu ? 'warn' : 'neutral'}" style="vertical-align:middle">${m.etiqueta}</span></h1>
   <p>${m.rolBaileTexto} · ${m.frecuenciaTexto}${m.activo ? '' : ' · INACTIVO'} · miembro desde ${m.miembroDesde}<c:if test="${not empty m.fechaNacimiento}"> · 🎂 ${m.cumpleTexto}</c:if></p>
   <c:if test="${not empty m.teams}"><div class="chips-teams"><c:forEach var="t" items="${m.teams}"><span class="tag info">Team <c:out value="${t}"/></span></c:forEach></div></c:if></div>
   <div class="actions"><a class="btn btn-secondary" href="${ctx}/ensayos/miembros">← Todas las fichas</a>

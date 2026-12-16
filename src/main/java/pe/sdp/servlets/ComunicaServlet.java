@@ -138,6 +138,7 @@ public class ComunicaServlet extends BaseServlet {
                         String est = en(ComunicaDao.ESTADOS_PROYECTO, texto(req, "estado")) ? texto(req, "estado") : "EN_DESARROLLO";
                         p.put("estado", est); p.put("tipo", "TIKTOK"); p.put("red", "INSTAGRAM");
                         p.put("idResponsable", "IDEA".equals(est) ? null : yo);
+                        p.put("fechaObjetivo", fecha(req, "fecha"));
                         p.put("nuevo", true);
                     } else {
                         p = dao.proyecto(id, yo);
@@ -148,6 +149,67 @@ public class ComunicaServlet extends BaseServlet {
                     req.setAttribute("equipo", dao.equipo());
                     req.setAttribute("etiquetas", dao.etiquetas());
                     vista(req, resp, "comunica/proyecto");
+                }
+                case "/calendario" -> {
+                    pe.sdp.daos.PublicacionesDao pub = new pe.sdp.daos.PublicacionesDao();
+                    pub.generarFotosSiHaceFalta();
+                    YearMonth ym;
+                    try { ym = texto(req, "m") == null ? YearMonth.now(Formato.ZONA) : YearMonth.parse(texto(req, "m")); } catch (Exception e) { ym = YearMonth.now(Formato.ZONA); }
+                    Map<LocalDate, List<Map<String, Object>>> dias = pub.calendario(ym);
+                    // semanas de lunes a domingo; los días de otros meses van vacíos
+                    List<List<Map<String, Object>>> semanas = new ArrayList<>();
+                    LocalDate d = ym.atDay(1).with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
+                    LocalDate fin = ym.atEndOfMonth().with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.SUNDAY));
+                    LocalDate hoyD = LocalDate.now(Formato.ZONA);
+                    List<Map<String, Object>> semana = new ArrayList<>();
+                    for (; !d.isAfter(fin); d = d.plusDays(1)) {
+                        Map<String, Object> dia = new HashMap<>();
+                        dia.put("fecha", d.toString()); dia.put("num", d.getDayOfMonth()); dia.put("delMes", YearMonth.from(d).equals(ym));
+                        dia.put("hoy", d.equals(hoyD)); dia.put("diaTexto", Formato.diaLargo(d) + " " + d.getDayOfMonth());
+                        dia.put("items", YearMonth.from(d).equals(ym) ? dias.getOrDefault(d, List.of()) : List.of());
+                        semana.add(dia);
+                        if (semana.size() == 7) { semanas.add(semana); semana = new ArrayList<>(); }
+                    }
+                    req.setAttribute("semanas", semanas);
+                    req.setAttribute("mesTexto", Formato.capital(ym.getMonth().getDisplayName(java.time.format.TextStyle.FULL, Formato.ES)) + " " + ym.getYear());
+                    req.setAttribute("mesAnt", ym.minusMonths(1).toString()); req.setAttribute("mesSig", ym.plusMonths(1).toString());
+                    req.setAttribute("esteMes", YearMonth.now(Formato.ZONA).equals(ym));
+                    req.setAttribute("sinFecha", pub.sinFecha());
+                    vista(req, resp, "comunica/calendario");
+                }
+                case "/metricas" -> {
+                    pe.sdp.daos.PublicacionesDao pub = new pe.sdp.daos.PublicacionesDao();
+                    pub.generarFotosSiHaceFalta();
+                    Integer meses = entero(req, "meses");
+                    if (meses == null || !List.of(3, 6, 12).contains(meses)) meses = 6;
+                    LocalDate desde = YearMonth.now(Formato.ZONA).minusMonths(meses - 1).atDay(1);
+                    Map<String, Object> mx = pub.metricas(desde);
+                    req.setAttribute("mx", mx);
+                    req.setAttribute("meses", meses);
+                    req.setAttribute("desdeTexto", Formato.fechaLarga(desde));
+                    req.setAttribute("redes", pe.sdp.daos.PublicacionesDao.REDES_SEGUIDORES);
+                    req.setAttribute("hoy", LocalDate.now(Formato.ZONA).toString());
+                    // datos de las gráficas
+                    StringBuilder js = new StringBuilder("{\"meses\":[");
+                    boolean pr = true;
+                    @SuppressWarnings("unchecked") Map<YearMonth, Integer> pm = (Map<YearMonth, Integer>) mx.get("porMes");
+                    for (Map.Entry<YearMonth, Integer> e : pm.entrySet()) {
+                        js.append(pr ? "" : ",").append("{\"mes\":\"").append(pe.sdp.beans.Cuota.mesCorto(e.getKey())).append("\",\"n\":").append(e.getValue()).append("}");
+                        pr = false;
+                    }
+                    js.append("],\"tipos\":").append(jsonKv(mx.get("porTipo"))).append(",\"redes\":").append(jsonKv(mx.get("porRed"))).append(",\"seguidores\":{");
+                    @SuppressWarnings("unchecked") Map<String, List<Map<String, Object>>> seg = (Map<String, List<Map<String, Object>>>) mx.get("seguidores");
+                    pr = true;
+                    for (Map.Entry<String, List<Map<String, Object>>> e : seg.entrySet()) {
+                        js.append(pr ? "" : ",").append("\"").append(e.getKey()).append("\":[");
+                        boolean p2 = true;
+                        for (Map<String, Object> x : e.getValue()) { js.append(p2 ? "" : ",").append("{\"f\":\"").append(x.get("fechaTexto")).append("\",\"n\":").append(x.get("seguidores")).append("}"); p2 = false; }
+                        js.append("]");
+                        pr = false;
+                    }
+                    js.append("}}");
+                    req.setAttribute("datosGraficas", js.toString());
+                    vista(req, resp, "comunica/metricas");
                 }
                 case "/plantillas" -> {
                     boolean archivo = "1".equals(req.getParameter("archivo"));
@@ -278,6 +340,19 @@ public class ComunicaServlet extends BaseServlet {
                 }
                 case "/saludo" -> postSaludo(req, resp, yo, mod);
                 case "/proyecto" -> postProyecto(req, resp, yo, mod);
+                case "/metricas" -> {
+                    pe.sdp.daos.PublicacionesDao pub = new pe.sdp.daos.PublicacionesDao();
+                    String red = texto(req, "red");
+                    LocalDate f = fecha(req, "fecha");
+                    if (!en(pe.sdp.daos.PublicacionesDao.REDES_SEGUIDORES, red) || f == null) Sesion.error(req, "Elige la red y la fecha.");
+                    else if ("borrarSeg".equals(accion(req, ""))) { pub.borrarSeguidores(red, f); Sesion.ok(req, "Borrado."); }
+                    else {
+                        Integer n = entero(req, "seguidores");
+                        if (n == null || n < 0 || n > 10_000_000) Sesion.error(req, "Pon cuántos seguidores hay.");
+                        else { pub.guardarSeguidores(red, f, n, yo); Sesion.ok(req, "Seguidores de " + ComunicaDao.redTexto(red) + " anotados."); }
+                    }
+                    ir(req, resp, "/comunica/metricas#seguidores");
+                }
                 case "/ideas" -> {
                     Integer id = entero(req, "id");
                     String a = accion(req, "");
@@ -445,6 +520,18 @@ public class ComunicaServlet extends BaseServlet {
                     Sesion.ok(req, "«" + p.get("titulo") + "» → " + ComunicaDao.estadoProyectoTexto(e) + ".");
                 }
                 if ("tablero".equals(req.getParameter("volver"))) { ir(req, resp, "/comunica"); return; }
+            }
+            case "metricas" -> {
+                Integer[] v = new Integer[5]; int i = 0;
+                for (String k : List.of("vistas", "likes", "comentarios", "compartidos", "guardados")) {
+                    Integer x = entero(req, k);
+                    v[i++] = x == null || x < 0 ? null : x;
+                }
+                LocalDate fp = fecha(req, "fechaPublicacion");
+                if (fp != null && fp.isAfter(LocalDate.now(pe.sdp.util.Formato.ZONA))) fp = null;
+                new pe.sdp.daos.PublicacionesDao().guardarMetricas(id, v[0], v[1], v[2], v[3], v[4], fp);
+                Sesion.ok(req, "Números guardados: salen en Métricas.");
+                ir(req, resp, "/comunica/proyecto?id=" + id + "#metricas"); return;
             }
             case "tarea" -> {
                 String t = texto(req, "tarea");
@@ -633,5 +720,18 @@ public class ComunicaServlet extends BaseServlet {
             default -> { }
         }
         ir(req, resp, "/comunica/grabacion?id=" + id);
+    }
+
+    /** [{"k":"Reel","v":3},...] para las gráficas (escapando el texto). */
+    @SuppressWarnings("unchecked")
+    private static String jsonKv(Object lista) {
+        StringBuilder b = new StringBuilder("[");
+        boolean pr = true;
+        for (Map<String, Object> m : (List<Map<String, Object>>) lista) {
+            String k = String.valueOf(m.get("k")).replace("\\", "\\\\").replace("\"", "\\\"").replace("<", "\\u003c");
+            b.append(pr ? "" : ",").append("{\"k\":\"").append(k).append("\",\"v\":").append(m.get("v")).append("}");
+            pr = false;
+        }
+        return b.append("]").toString();
     }
 }

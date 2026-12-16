@@ -26,7 +26,7 @@
   </div>
   <table class="table cards-compact"><thead><tr><th>Miembro</th><th>Rol</th><th>Nivel</th><th>Frecuencia</th><th>Asistencia (mes)</th><th></th></tr></thead><tbody>
   <c:forEach var="m" items="${lista}">
-    <tr><td><a href="${ctx}/ensayos/miembro?id=${m.idMiembro}"><c:out value="${m.nombreConApodo}"/></a><c:forEach var="t" items="${m.teams}"> <span class="tag info"><c:out value="${t}"/></span></c:forEach></td>
+    <tr><td><a href="${ctx}/ensayos/miembro?id=${m.idMiembro}"><c:out value="${m.nombreConApodo}"/></a> <span class="tag ${m.niu ? 'warn' : 'neutral'}">${m.etiqueta}</span><c:forEach var="t" items="${m.teams}"> <span class="tag info"><c:out value="${t}"/></span></c:forEach></td>
       <td class="no-label"><span class="tag info role">${m.rolBaileTexto}</span></td>
       <td class="no-label"><sdp:chip color="${m.nivel}"/></td>
       <td>${m.frecuenciaTexto}</td><td>${m.asistenciaMesTexto}</td>

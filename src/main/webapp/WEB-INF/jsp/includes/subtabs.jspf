@@ -32,6 +32,8 @@
   <c:when test="${grupo == 'comunica'}">
     <nav class="inline subtabs" aria-label="Secciones de Comunica">
       <a class="pill-link${sub == 'tablero' ? ' on' : ''}" href="${ctx}/comunica">Tablero</a>
+      <a class="pill-link${sub == 'calendario' ? ' on' : ''}" href="${ctx}/comunica/calendario">Calendario</a>
+      <a class="pill-link${sub == 'metricas' ? ' on' : ''}" href="${ctx}/comunica/metricas">Métricas</a>
       <a class="pill-link${sub == 'cumpleanos' ? ' on' : ''}" href="${ctx}/comunica/cumpleanos">Cumpleaños</a>
       <a class="pill-link${sub == 'ideas' ? ' on' : ''}" href="${ctx}/comunica/ideas">Ideas</a>
       <a class="pill-link${sub == 'grabaciones' ? ' on' : ''}" href="${ctx}/comunica/grabaciones">Grabaciones</a>

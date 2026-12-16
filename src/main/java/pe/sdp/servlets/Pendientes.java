@@ -114,7 +114,16 @@ public final class Pendientes {
                     "/comunica/proyecto?id=" + p.get("id"), "Abrir", Boolean.TRUE.equals(p.get("vencido")) ? "warn" : "info"));
 
         // Comunica fase 2: fotos por revisar (para el team) y convocatorias de grabación abiertas (para todos)
+        // Comunica fase 3: fotos de talleres/eventos sin responsable que vencen (48 h) y los seguidores del mes
+        PublicacionesDao publicaciones = new PublicacionesDao();
+        publicaciones.generarFotosSiHaceFalta();
         if (comunica.esDelEquipo(yo)) {
+            for (Map<String, Object> f : publicaciones.fotosSinResponsable())
+                l.add(item("📸", String.valueOf(f.get("titulo")), (Boolean.TRUE.equals(f.get("vencido")) ? "Se pasaron las 48 h (" : "Hay que publicarlas hasta el ") + f.get("fechaTexto")
+                        + (Boolean.TRUE.equals(f.get("vencido")) ? ")" : "") + " · nadie las tiene asignadas", "/comunica/proyecto?id=" + f.get("id"), "Tomarlo", "warn"));
+            if (java.time.LocalDate.now(Formato.ZONA).getDayOfMonth() >= 25 && !publicaciones.seguidoresDelMes()
+                    && new LogisticaDao().tienePermiso(yo, "MODERAR_COMUNICA"))
+                l.add(item("📈", "Anota los seguidores del mes", "Instagram, TikTok y Telegram · para ver cómo crecen las redes", "/comunica/metricas#seguidores", "Anotar", "info"));
             int fotos = new FotoDao().porRevisar();
             if (fotos > 0)
                 l.add(item("📸", fotos + (fotos == 1 ? " foto por revisar" : " fotos por revisar"), "Fotos que mandaron los miembros desde Mi perfil",

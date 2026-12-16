@@ -98,6 +98,13 @@ public class Miembro {
     public String getRolCorto() { return rolBaile == null ? "—" : ("LEADER".equals(rolBaile) ? "L" : "F"); }
     public String getFrecuenciaTexto() { return Formato.capital(frecuencia); }
     public boolean isActivo() { return "ACTIVO".equals(estado); }
+    /** Fecha de la última convocatoria: quien entró desde ese día es NIU; el resto, OLD. La carga el arranque y Miembros. */
+    private static volatile LocalDate ultimaConvocatoria = LocalDate.of(2026, 10, 21);
+    public static void setUltimaConvocatoria(LocalDate d) { if (d != null) ultimaConvocatoria = d; }
+    public static LocalDate getUltimaConvocatoria() { return ultimaConvocatoria; }
+    public boolean isNiu() { return fechaIngreso != null && !fechaIngreso.isBefore(ultimaConvocatoria); }
+    public String getEtiqueta() { return isNiu() ? "NIU" : "OLD"; }
+
     public String getFechaIngresoTexto() { return Formato.ddmmyyyy(fechaIngreso); }
     public String getFechaIngresoIso() { return fechaIngreso == null ? "" : fechaIngreso.toString(); }
     public String getMiembroDesde() { return fechaIngreso == null ? "—" : Formato.capital(fechaIngreso.getMonth().getDisplayName(java.time.format.TextStyle.FULL, Formato.ES)) + " " + fechaIngreso.getYear(); }

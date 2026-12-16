@@ -5,7 +5,7 @@
 <input type="hidden" name="idMiembro" value="${nuevo ? '' : m.idMiembro}">
 <section class="hero"><div class="titles"><span class="kicker">Administración › Miembros</span><h1>${titulo}</h1>
   <p><c:choose><c:when test="${nuevo}">Al guardar, aparece en las listas y puede confirmar asistencia. Tendrá nivel cuando haga su primera autoevaluación.</c:when>
-    <c:otherwise><c:out value="${m.nombre}"/> · ${empty m.nivel ? 'sin nivel' : 'nivel '.concat(m.nivel)} · miembro desde ${m.miembroDesde}${m.activo ? '' : ' · INACTIVO'}</c:otherwise></c:choose></p></div>
+    <c:otherwise><c:out value="${m.nombre}"/> · ${empty m.nivel ? 'sin nivel' : 'nivel '.concat(m.nivel)} · miembro desde ${m.miembroDesde} · ${m.etiqueta}${m.activo ? '' : ' · INACTIVO'}</c:otherwise></c:choose></p></div>
   <div class="actions"><a class="btn btn-secondary" href="${ctx}/admin/miembros">Cancelar</a><button class="btn btn-primary" name="action" value="guardar">Guardar</button></div>
   <span class="star"></span></section>
 <c:if test="${soloOwner}"><div class="note warn">🔒 Esta cuenta es de un Owner: puedes verla, pero solo otro Owner puede editarla, generarle clave, inactivarla o eliminarla.</div></c:if>

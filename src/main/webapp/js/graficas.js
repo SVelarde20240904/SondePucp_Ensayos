@@ -66,7 +66,8 @@
   w.grafColumnas = function (cont, etiquetas, series, opt) {
     opt = opt || {}; etiquetas = sinAnio(etiquetas);
     var f = marco(cont, opt.alto), m = { l: 52, r: 10, t: 14, b: 26 };
-    var max = limpio(Math.max.apply(null, series.flatMap(function (s) { return s.valores; }).concat([0])));
+    var dmax = Math.max.apply(null, series.flatMap(function (s) { return s.valores; }).concat([0]));
+    var max = opt.minMax && dmax <= opt.minMax ? opt.minMax : limpio(dmax);   // conteos chicos: eje 0..minMax en enteros
     rejilla(f, m, max, opt.fmtEje);
     var banda = (f.W - m.l - m.r) / etiquetas.length, n = series.length;
     var bw = Math.min(24, (banda - 10) / n - 2), alto = f.H - m.t - m.b;
@@ -100,7 +101,7 @@
     f.s.appendChild(svg('path', { d: d, fill: 'none', stroke: C1, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
     var ult = valores.length - 1;
     f.s.appendChild(svg('circle', { cx: X(ult), cy: Y(valores[ult]), r: 5, fill: C1, stroke: '#fff', 'stroke-width': 2 }));
-    f.s.appendChild(txt(Math.min(X(ult), f.W - m.r - 4), Y(valores[ult]) - 10, soles(valores[ult]), { 'class': 'graf-valor', 'text-anchor': 'end' }));
+    f.s.appendChild(txt(Math.min(X(ult), f.W - m.r - 4), Y(valores[ult]) - 10, (opt.fmt || soles)(valores[ult]), { 'class': 'graf-valor', 'text-anchor': 'end' }));
     // cruz al pasar el mouse
     var guia = svg('line', { y1: m.t, y2: m.t + alto, 'class': 'graf-guia', visibility: 'hidden' });
     var punto = svg('circle', { r: 5, fill: C1, stroke: '#fff', 'stroke-width': 2, visibility: 'hidden' });
@@ -111,7 +112,7 @@
       var i = Math.max(0, Math.min(ult, Math.round((cx - m.l) / paso)));
       guia.setAttribute('x1', X(i)); guia.setAttribute('x2', X(i)); guia.setAttribute('visibility', 'visible');
       punto.setAttribute('cx', X(i)); punto.setAttribute('cy', Y(valores[i])); punto.setAttribute('visibility', 'visible');
-      mostrar(e, '<b>' + esc(etiquetas[i]) + '</b><div>' + esc(opt.nombre || 'Valor') + ': ' + esc(soles(valores[i])) + '</div>');
+      mostrar(e, '<b>' + esc(etiquetas[i]) + '</b><div>' + esc(opt.nombre || 'Valor') + ': ' + esc((opt.fmt || soles)(valores[i])) + '</div>');
     }
     capa.addEventListener('mousemove', mover); capa.addEventListener('touchstart', mover, { passive: true });
     capa.addEventListener('mouseleave', function () { ocultar(); guia.setAttribute('visibility', 'hidden'); punto.setAttribute('visibility', 'hidden'); });

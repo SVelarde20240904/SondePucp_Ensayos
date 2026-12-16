@@ -30,6 +30,8 @@ public class Arranque implements ServletContextListener {
         } catch (Exception ex) {
             LOG.severe("SDP · No se pudo actualizar la BD: " + ex.getMessage());
         }
+        try { pe.sdp.beans.Miembro.setUltimaConvocatoria(java.time.LocalDate.parse(new pe.sdp.daos.ConfigDao().valor("miembros.ultima_convocatoria", "2026-10-21"))); }
+        catch (Exception ex) { LOG.warning("SDP · No se pudo leer la fecha de la última convocatoria: " + ex.getMessage()); }
         try { e.getServletContext().setAttribute("emojis", new pe.sdp.daos.ConfigDao().emojis()); }
         catch (Exception ex) { LOG.warning("SDP · No se pudieron leer los emojis del pie: " + ex.getMessage()); }
         try {

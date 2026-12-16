@@ -72,6 +72,23 @@
           <input class="input" name="tarea" maxlength="200" placeholder="Ej: Grabar el jueves en el taller" required aria-label="Nueva tarea">
           <button class="btn btn-secondary btn-sm" name="action" value="tarea">Agregar</button></form>
       </div>
+      <c:if test="${p.estado == 'PUBLICADO' or p.estado == 'ARCHIVADO'}">
+        <form class="card" method="post" action="${ctx}/comunica/proyecto" id="metricas"><input type="hidden" name="_csrf" value="${sessionScope.csrf}"><input type="hidden" name="id" value="${p.id}">
+          <h2>📈 Números de la publicación</h2>
+          <p class="muted small">Cópialos de Instagram o TikTok unos días después de publicar.${empty p.metricasFechaTexto ? '' : ' Última vez: '.concat(p.metricasFechaTexto).concat('.')}</p>
+          <div class="form-row">
+            <div class="field"><label for="mv">Vistas</label><input class="input" type="number" min="0" id="mv" name="vistas" value="${p.mVistas}"></div>
+            <div class="field"><label for="ml">Me gusta</label><input class="input" type="number" min="0" id="ml" name="likes" value="${p.mLikes}"></div>
+            <div class="field"><label for="mc">Comentarios</label><input class="input" type="number" min="0" id="mc" name="comentarios" value="${p.mComentarios}"></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label for="ms">Compartidos</label><input class="input" type="number" min="0" id="ms" name="compartidos" value="${p.mCompartidos}"></div>
+            <div class="field"><label for="mg">Guardados</label><input class="input" type="number" min="0" id="mg" name="guardados" value="${p.mGuardados}"></div>
+            <div class="field"><label for="mf">Se publicó el</label><input class="input" type="date" id="mf" name="fechaPublicacion" value="${p.fechaPublicacionIso}"></div>
+          </div>
+          <div><button class="btn btn-secondary btn-sm" name="action" value="metricas">Guardar números</button></div>
+        </form>
+      </c:if>
       <div class="card"><h2>Links</h2>
         <ul class="icon-list small">
           <li>🔗 <c:choose><c:when test="${not empty p.linkReferencia}"><a class="link" href="${fn:escapeXml(p.linkReferencia)}" target="_blank" rel="noopener noreferrer">Referencia ↗</a></c:when><c:otherwise><span class="muted">Sin referencia</span></c:otherwise></c:choose></li>

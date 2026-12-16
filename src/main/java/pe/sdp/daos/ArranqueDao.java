@@ -277,7 +277,7 @@ public class ArranqueDao extends BaseDao {
             // Pie de Inicio y del login: los emojis de los admins (una sola vez; después se editan en Roles y permisos)
             if (!existeFila(c, "SELECT 1 FROM config WHERE clave='migracion.emojis_inicio'")) {
                 try (Statement st = c.createStatement()) {
-                    st.executeUpdate("INSERT INTO config (clave, valor) VALUES ('emojis.INICIO','🎹🍪⚾🐸🦭✊') ON DUPLICATE KEY UPDATE valor=VALUES(valor)");
+                    st.executeUpdate("INSERT INTO config (clave, valor) VALUES ('emojis.INICIO','🎹🍪⚾🐸🦭🤬') ON DUPLICATE KEY UPDATE valor=VALUES(valor)");
                     st.executeUpdate("INSERT INTO config (clave, valor) VALUES ('migracion.emojis_inicio','1')");
                 }
                 hecho.add("emojis de los admins en el pie de Inicio y del login");
@@ -337,6 +337,44 @@ public class ArranqueDao extends BaseDao {
             if (existeTabla(c, "caja_movimiento") && existeTabla(c, "rrpp_contacto") && !existeTabla(c, "log_evento")) {
                 migrarLogistica(c);
                 hecho.add("módulo Logística (inventario, eventos enlazados a Finanzas, planes de trabajo y directorio compartido)");
+            }
+            // Etiquetas NIU / OLD: NIU = entró desde la última convocatoria (21/10/2026); el resto, OLD.
+            // Los nius de esa convocatoria son los que empezaron a pagar cuota en noviembre de 2026 (una sola vez).
+            if (existeTabla(c, "cuota") && !existeFila(c, "SELECT 1 FROM config WHERE clave='migracion.nius'")) {
+                try (Statement st = c.createStatement()) {
+                    st.executeUpdate("INSERT IGNORE INTO config (clave, valor) VALUES ('miembros.ultima_convocatoria','2026-10-21')");
+                    int n = st.executeUpdate("UPDATE miembro m SET fecha_ingreso='2026-10-21' WHERE fecha_ingreso IS NULL " +
+                            "AND (SELECT MIN(c.anio*100+c.mes) FROM cuota c WHERE c.id_miembro=m.id_miembro) >= 202611");
+                    st.executeUpdate("INSERT INTO config (clave, valor) VALUES ('migracion.nius','1')");
+                    hecho.add("etiquetas NIU / OLD (" + n + " nius de la convocatoria del 21/10/2026)");
+                }
+            }
+            // Pie de Inicio: el emoji de Paola pasa de ✊ a 🤬 (una sola vez; después se edita en Roles y permisos)
+            if (!existeFila(c, "SELECT 1 FROM config WHERE clave='migracion.emoji_paola'")) {
+                try (Statement st = c.createStatement()) {
+                    st.executeUpdate("UPDATE config SET valor=REPLACE(valor,'✊','🤬') WHERE clave='emojis.INICIO'");
+                    st.executeUpdate("INSERT INTO config (clave, valor) VALUES ('migracion.emoji_paola','1')");
+                }
+                hecho.add("emoji de Paola en el pie de Inicio: 🤬");
+            }
+            // Comunica fase 3: calendario de publicaciones y métricas (por publicación, seguidores, fotos en 48 h)
+            if (existeTabla(c, "com_proyecto") && !existeColumna(c, "com_proyecto", "m_vistas")) {
+                String UTF = " ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+                try (Statement st = c.createStatement()) {
+                    st.executeUpdate("ALTER TABLE com_proyecto ADD id_taller INT NULL, ADD id_evento INT NULL, " +
+                            "ADD m_vistas INT NULL, ADD m_likes INT NULL, ADD m_comentarios INT NULL, ADD m_compartidos INT NULL, ADD m_guardados INT NULL, " +
+                            "ADD metricas_fecha DATE NULL, ADD KEY ix_proy_taller (id_taller), ADD KEY ix_proy_evento (id_evento)");
+                    if (!existeColumna(c, "com_saludo", "fecha_publicado")) {
+                        st.executeUpdate("ALTER TABLE com_saludo ADD fecha_publicado DATE NULL");
+                        st.executeUpdate("UPDATE com_saludo SET fecha_publicado=DATE(fecha_actualizacion) WHERE estado='PUBLICADO'");
+                    }
+                    st.executeUpdate("CREATE TABLE IF NOT EXISTS com_seguidores (red ENUM('INSTAGRAM','TIKTOK','TELEGRAM') NOT NULL, fecha DATE NOT NULL, " +
+                            "seguidores INT NOT NULL, registrado_por INT NULL, PRIMARY KEY (red, fecha), " +
+                            "CONSTRAINT fk_seg_reg FOREIGN KEY (registrado_por) REFERENCES miembro(id_miembro) ON DELETE SET NULL)" + UTF);
+                    // desde hoy, cada taller o evento realizado crea solo su proyecto "Fotos de…" (para medir las fotos en 48 h)
+                    st.executeUpdate("INSERT IGNORE INTO config (clave, valor) VALUES ('comunica.fotos_desde', CURDATE())");
+                }
+                hecho.add("Comunica fase 3: calendario de publicaciones y métricas");
             }
             // Nadie puede figurar dos veces con la misma función en un taller (pasaba al sumarse como "adicional" siendo del plan).
             // Se queda la fila del plan (o la más antigua) y hereda la asistencia/nivel de la repetida si le faltaba.

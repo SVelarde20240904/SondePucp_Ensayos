@@ -54,7 +54,13 @@ public class AdminServlet extends BaseServlet {
                     req.setAttribute("q", texto(req, "q"));
                     req.setAttribute("team", team);
                     req.setAttribute("teams", miembros.teams());
-                    req.setAttribute("lista", miembros.listar(filtro, texto(req, "q"), team));
+                    List<Miembro> lista = miembros.listar("NIUS".equals(filtro) || "OLDS".equals(filtro) ? "TODOS" : filtro, texto(req, "q"), team);
+                    if ("NIUS".equals(filtro) || "OLDS".equals(filtro)) lista.removeIf(x -> x.isNiu() != "NIUS".equals(filtro) || !x.isActivo());
+                    req.setAttribute("lista", lista);
+                    req.setAttribute("ultimaConvocatoria", Miembro.getUltimaConvocatoria().toString());
+                    int nius = 0;
+                    for (Miembro x : miembros.listar("TODOS", null, null)) if (x.isNiu() && x.isActivo()) nius++;
+                    req.setAttribute("nius", nius);
                     req.setAttribute("activos", miembros.contarActivos());
                     vista(req, resp, "admin/miembros");
                 }
@@ -158,6 +164,17 @@ public class AdminServlet extends BaseServlet {
         try {
             switch (ruta(req)) {
                 case "/miembros/nuevo", "/miembros/editar" -> postMiembro(req, resp, yo);
+                case "/miembros" -> {
+                    if (!Sesion.requiere(req, resp, "GESTIONAR_MIEMBROS")) return;
+                    LocalDate f = fecha(req, "convocatoria");
+                    if (f == null) Sesion.error(req, "Pon la fecha de la última convocatoria.");
+                    else {
+                        new pe.sdp.daos.ConfigDao().guardar("miembros.ultima_convocatoria", f.toString());
+                        Miembro.setUltimaConvocatoria(f);
+                        Sesion.ok(req, "Listo: quien entró desde el " + Formato.ddmmyyyy(f) + " es NIU; el resto, OLD.");
+                    }
+                    ir(req, resp, "/admin/miembros");
+                }
                 case "/miembros/activar" -> postActivarLote(req, resp);
                 case "/figuras/nueva", "/figuras/editar" -> postFigura(req, resp, yo);
                 case "/figuras" -> {
