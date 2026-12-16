@@ -7,6 +7,7 @@ Lista viva de mejoras. Lo que se termina pasa a **Hecho** con su commit.
 - [ ] **El túnel se cae al cambiar de red o suspender la laptop** y el link cambia. Para el piloto: dejar la laptop fija con internet estable, usar `--protocol http2`, o pasar a link fijo (Cloudflare con dominio, o Railway).
 
 ## Ideas
+- [ ] **Logo de SDP como ícono de la web («app» en el celular).** Cuando se les pida a los miembros instalar la web en el celular (Chrome: ⋮ → *Agregar a la pantalla principal*; iPhone: Compartir → *Agregar a inicio*), que el atajo salga con el **logo de SDP** y no con una captura o una letra. Hoy no hay favicon ni íconos. Hacer: favicon (`favicon.ico` / `.png` 32 px), `apple-touch-icon` 180 px, íconos 192 y 512 px (con versión *maskable* con margen) sacados de `img/logo-sdp-dorado.png` sobre el azul de la web, un `manifest.webmanifest` (nombre corto «SDP», colores, `display: standalone` para que abra sin barra del navegador) y sus `<link>` en `top.jspf` y `login.jsp`; agregar `/manifest.webmanifest` y los íconos a las rutas estáticas del AuthFilter. Va de la mano con el nombre de la web y el link fijo.
 - [ ] **Link fijo** para el túnel de Cloudflare (requiere cuenta de Cloudflare y un dominio), o pasar a Railway. **Además Chrome marca los links `trycloudflare.com` como "sitio peligroso"** (dominio usado para phishing): con dominio propio desaparece el aviso.
 
 
